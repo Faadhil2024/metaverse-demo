@@ -26,14 +26,15 @@ export default function PricingCard({
         </span>
       )}
 
-      <h3 className="font-display text-xl">{tier.name}</h3>
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="font-display text-xl">{tier.name}</h3>
+        <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] text-[var(--text-muted)]">{tier.storage}</span>
+      </div>
       <p className="mt-1 text-sm text-[var(--text-muted)]">{tier.description}</p>
 
       <div className="mt-5 flex items-baseline gap-1">
-        <span className="font-display text-3xl">
-          {price === 0 ? "Free" : `$${price}`}
-        </span>
-        {price > 0 && <span className="text-sm text-[var(--text-muted)]">{period}</span>}
+        <span className="font-display text-3xl">${price}</span>
+        <span className="text-sm text-[var(--text-muted)]">{period}</span>
       </div>
 
       <button
@@ -44,7 +45,7 @@ export default function PricingCard({
             : "border border-[var(--border)] bg-transparent text-[var(--text)]"
         }`}
       >
-        Get started
+        Choose {tier.name}
       </button>
 
       <ul className="mt-6 flex flex-col gap-3 text-sm text-[var(--text-muted)]">

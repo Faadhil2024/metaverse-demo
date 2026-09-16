@@ -14,12 +14,11 @@ export default function Footer() {
           <div className="flex flex-col gap-3">
             <Link href="/" className="hover:text-[var(--text)]">Home</Link>
             <Link href="/explore" className="hover:text-[var(--text)]">Explore</Link>
-            <Link href="/pricing" className="hover:text-[var(--text)]">Pricing</Link>
+            <Link href="/resources" className="hover:text-[var(--text)]">Resources</Link>
           </div>
 
           <div className="flex flex-col gap-3">
-            <Link href="/project" className="hover:text-[var(--text)]">Projects</Link>
-            <Link href="/resources" className="hover:text-[var(--text)]">Resources</Link>
+            <Link href="/dashboard" className="hover:text-[var(--text)]">Dashboard</Link>
             <Link href="/contact" className="hover:text-[var(--text)]">Contact us</Link>
           </div>
 

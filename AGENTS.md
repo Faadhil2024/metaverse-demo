@@ -7,3 +7,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Project
+
+- Product spec and user flows: `docs/specs.md` (AI-generated 3D shop platform; pivot of this demo).
+- Dev: `npm run dev` (http://localhost:3000) · Build: `npm run build` · Lint: `npm run lint` (has pre-existing errors in `src/app/new-hero` and `src/app/project`; lint edited files individually with `npx eslint <files>`).

@@ -1,5 +1,6 @@
 
 
+import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { modules } from "@/lib/data";
 import Reveal from "@/components/Reveal";
@@ -97,13 +98,13 @@ export default function Home() {
               </p>
             </div>
 
-            <a
+            <Link
               href="/explore"
               className="hidden items-center gap-1 text-sm text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text)] md:flex"
             >
               View all
               <ArrowUpRight size={16} />
-            </a>
+            </Link>
           </div>
         </Reveal>
 

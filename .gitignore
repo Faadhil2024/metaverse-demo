@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# demo flat-file store (runtime writes; seed lives in data/accounts.json)
+/data/runtime/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

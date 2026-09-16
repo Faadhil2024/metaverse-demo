@@ -1,20 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Envelope, LockKey, Spinner } from "@phosphor-icons/react/dist/ssr";
 import { useToast } from "@/components/ui/ToastProvider";
-import { getUser, saveUser } from "@/lib/auth";
+import { login } from "@/lib/auth";
 
-export default function Login() {
+function LoginForm() {
   const router = useRouter();
+  const params = useSearchParams();
   const { showToast } = useToast();
+  const next = params.get("next");
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -27,22 +30,22 @@ export default function Login() {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      const existing = getUser();
-      if (!existing) {
-        saveUser({ name: email.split("@")[0], email, tier: "free" });
-      }
+    try {
+      const account = await login({ email, password });
+      showToast("success", `Welcome back, ${account.name.split(" ")[0]}.`);
+      router.replace(safeNext ?? (account.role === "seller" ? "/dashboard" : "/explore"));
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Login failed.");
+    } finally {
       setLoading(false);
-      showToast("success", "Logged in.");
-      router.push("/project");
-    }, 800);
+    }
   }
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-140px)] max-w-sm flex-col justify-center px-6 py-20">
       <h1 className="font-display text-3xl">Welcome back</h1>
       <p className="mt-2 text-sm text-[var(--text-muted)]">
-        Log in to continue to your projects.
+        Log in to continue to your showcases.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
@@ -84,6 +87,26 @@ export default function Login() {
           Sign up
         </Link>
       </p>
+
+      <div className="mt-8 rounded-xl border border-dashed border-[var(--border)] p-4 text-xs text-[var(--text-muted)]">
+        <p className="mb-2 font-medium text-[var(--text)]">Demo accounts</p>
+        <div className="flex flex-col gap-1">
+          <button type="button" onClick={() => { setEmail("seller@demo.com"); setPassword("demo1234"); }} className="text-left hover:text-[var(--text)]">
+            Entrepreneur — <span className="font-mono">seller@demo.com</span> / <span className="font-mono">demo1234</span>
+          </button>
+          <button type="button" onClick={() => { setEmail("buyer@demo.com"); setPassword("demo1234"); }} className="text-left hover:text-[var(--text)]">
+            Customer — <span className="font-mono">buyer@demo.com</span> / <span className="font-mono">demo1234</span>
+          </button>
+        </div>
+      </div>
     </div>
+  );
+}
+
+export default function Login() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }

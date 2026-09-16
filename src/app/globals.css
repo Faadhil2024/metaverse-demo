@@ -46,6 +46,27 @@ body {
   }
 }
 
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 107, 74, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(255, 107, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 107, 74, 0);
+  }
+}
+
+@keyframes turntable {
+  from {
+    transform: perspective(900px) rotateY(0deg);
+  }
+  to {
+    transform: perspective(900px) rotateY(360deg);
+  }
+}
+
 @keyframes fadeSlideUp {
   from {
     opacity: 0;

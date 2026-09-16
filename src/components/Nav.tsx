@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Sparkle } from "@phosphor-icons/react/dist/ssr";
 import ResourcesDropdown from "@/components/ResourcesDropdown";
+import AuthNavLinks from "@/components/AuthNavLinks";
 
 export default function Nav({ transparent = false }: { transparent?: boolean }) {
   return (
@@ -37,14 +38,6 @@ export default function Nav({ transparent = false }: { transparent?: boolean }) 
           </Link>
           <ResourcesDropdown transparent={transparent} />
           <Link
-            href="/pricing"
-            className={`transition-colors duration-150 ${
-              transparent ? "hover:text-white" : "hover:text-[var(--text)]"
-            }`}
-          >
-            Pricing
-          </Link>
-          <Link
             href="/contact"
             className={`transition-colors duration-150 ${
               transparent ? "hover:text-white" : "hover:text-[var(--text)]"
@@ -52,34 +45,9 @@ export default function Nav({ transparent = false }: { transparent?: boolean }) 
           >
             Contact us
           </Link>
-          <Link
-            href="/project"
-            className={`transition-colors duration-150 ${
-              transparent ? "hover:text-white" : "hover:text-[var(--text)]"
-            }`}
-          >
-            Projects
-          </Link>
         </nav>
 
-        <div className="flex items-center gap-3">
-  <Link
-    href="/login"
-    className={`text-sm transition-colors duration-150 active:scale-95 ${
-      transparent ? "text-white/80 hover:text-white" : "text-[var(--text-muted)] hover:text-[var(--text)]"
-    }`}
-  >
-    Log in
-  </Link>
-  <Link
-    href="/signup"
-    className={`rounded-full px-4 py-2 text-sm font-medium transition-transform duration-100 active:scale-95 ${
-      transparent ? "bg-white text-black" : "bg-[var(--accent)] text-[#14121A]"
-    }`}
-  >
-    Get started
-  </Link>
-</div>
+        <AuthNavLinks transparent={transparent} />
       </div>
     </header>
   );

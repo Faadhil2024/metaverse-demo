@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Demo Buyer",
+    "email": "buyer@demo.com",
+    "password": "demo1234",
+    "role": "buyer",
+    "tier": null,
+    "trialStartDate": null,
+    "cardOnFile": false,
+    "status": "active",
+    "demo": true,
+    "createdAt": "2026-09-01T00:00:00.000Z"
+  },
+  {
+    "name": "Demo Seller",
+    "email": "seller@demo.com",
+    "password": "demo1234",
+    "role": "seller",
+    "tier": null,
+    "trialStartDate": null,
+    "cardOnFile": false,
+    "status": "active",
+    "demo": true,
+    "createdAt": "2026-09-01T00:00:00.000Z"
+  }
+]

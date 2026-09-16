@@ -194,63 +194,71 @@ export const categoryIcon: Record<string, string> = {
   Detail: "MagnifyingGlass",
 };
 export type PricingTier = {
-  id: string;
+  id: "starter" | "studio" | "gallery" | "archive";
   name: string;
   description: string;
+  storage: string;
   monthlyPrice: number;
   features: string[];
   popular?: boolean;
 };
 
+// Storage-based plans: sellers pay to keep their AR showcases live longer.
 export const pricingTiers: PricingTier[] = [
   {
-    id: "free",
-    name: "Free",
-    description: "Designed for anyone exploring the platform",
-    monthlyPrice: 0,
+    id: "starter",
+    name: "Starter",
+    description: "Keep a handful of showcases live",
+    storage: "10 GB",
+    monthlyPrice: 9,
     features: [
-      "Access to Animate module",
-      "Up to 3 transformations / month",
-      "500MB storage",
+      "10 GB showcase storage",
+      "Up to 10 live showcases",
+      "Showcases stay live while subscribed",
+      "5 AI story enhancements / month",
       "Community support",
     ],
   },
   {
-    id: "creator",
-    name: "Creator",
-    description: "Suitable for individual artists and students",
-    monthlyPrice: 12,
+    id: "studio",
+    name: "Studio",
+    description: "For growing catalogues and small brands",
+    storage: "50 GB",
+    monthlyPrice: 24,
     features: [
-      "Access to all modules",
-      "400 credits every month",
-      "2GB storage",
+      "50 GB showcase storage",
+      "Up to 50 live showcases",
+      "Unlimited AI story enhancements",
+      "Priority publishing",
       "Standard support",
-    ],
-  },
-  {
-    id: "creator-pro",
-    name: "Creator Pro",
-    description: "For advanced creators and small teams",
-    monthlyPrice: 29,
-    features: [
-      "Access to all modules",
-      "750 credits every month",
-      "10GB storage",
-      "Custom presets",
-      "Priority support",
     ],
     popular: true,
   },
   {
-    id: "business",
-    name: "Business",
-    description: "Designed for organizations and businesses",
-    monthlyPrice: 89,
+    id: "gallery",
+    name: "Gallery",
+    description: "For full product lines and showrooms",
+    storage: "200 GB",
+    monthlyPrice: 59,
     features: [
-      "Everything in Creator Pro",
-      "5 editor seats",
-      "50GB storage",
-      "API access",
+      "200 GB showcase storage",
+      "Unlimited live showcases",
+      "Unlimited AI story enhancements",
+      "Custom branding on showcases",
+      "Priority support",
+    ],
+  },
+  {
+    id: "archive",
+    name: "Archive",
+    description: "For agencies and multi-brand teams",
+    storage: "1 TB",
+    monthlyPrice: 149,
+    features: [
+      "1 TB showcase storage",
+      "Unlimited live showcases",
+      "5 team seats",
+      "Custom branding on showcases",
       "Dedicated support",
     ],
   },
@@ -265,24 +273,24 @@ export type EnterpriseTier = {
 
 export const enterpriseTiers: EnterpriseTier[] = [
   {
-    id: "academic",
-    name: "Academic Institutions",
-    description: "For schools, colleges, and universities managing multiple users",
+    id: "retail",
+    name: "Retail & Brands",
+    description: "For multi-store brands and franchises with large catalogues",
     features: [
-      "Unlimited transformations",
       "Unlimited storage",
-      "Team management for classes",
-      "LMS integration",
-      "Institutional-grade security",
+      "Unlimited live showcases",
+      "Team management per store",
+      "Custom domain & branding",
+      "Enterprise-grade security",
     ],
   },
   {
     id: "premium-services",
     name: "Premium Services",
-    description: "For organizations seeking hands-on support",
+    description: "For businesses that want us to build the showcases for them",
     features: [
-      "Custom style training",
-      "Batch processing pipeline",
+      "Professional product photography",
+      "3D capture & optimisation",
       "Dedicated onboarding",
     ],
   },
@@ -296,47 +304,35 @@ export type CompareRow = {
 
 export const compareFeatures: CompareRow[] = [
   {
-    feature: "Module Access",
-    description: "Which transformation modules you can use",
-    values: ["Animate only", "All modules", "All modules", "All modules"],
+    feature: "Showcase storage",
+    description: "Space for your product photos, AR scenes, and stories",
+    values: ["10 GB", "50 GB", "200 GB", "1 TB"],
   },
   {
-    feature: "Monthly Credits",
-    description: "Credits used per transformation run",
-    values: ["3 / month", "400", "750", "Unlimited"],
+    feature: "Live showcases",
+    description: "How many showcases can be public at once",
+    values: ["10", "50", "Unlimited", "Unlimited"],
   },
   {
-    feature: "Storage",
-    description: "Space for your uploaded and generated pieces",
-    values: ["500MB", "2GB", "10GB", "50GB"],
+    feature: "AI story enhancements",
+    description: "Rewrites of your product story per month",
+    values: ["5 / month", "Unlimited", "Unlimited", "Unlimited"],
   },
   {
-    feature: "Editor Seats",
+    feature: "Team seats",
     description: "Number of team members with access",
     values: ["1", "1", "1", "5"],
   },
   {
-    feature: "Priority Processing",
-    description: "Faster queue position when running modules",
-    values: ["-", "-", "check", "check"],
+    feature: "Priority publishing",
+    description: "Faster processing when you publish a showcase",
+    values: ["-", "check", "check", "check"],
   },
   {
-    feature: "API Access",
-    description: "Programmatic access to run modules",
-    values: ["-", "-", "-", "check"],
+    feature: "Custom branding",
+    description: "Your logo and colours on public showcases",
+    values: ["-", "-", "check", "check"],
   },
-];
-
-export type CreditPack = {
-  credits: number;
-  price: number;
-};
-
-export const creditPacks: CreditPack[] = [
-  { credits: 150, price: 15 },
-  { credits: 300, price: 27 },
-  { credits: 700, price: 59 },
-  { credits: 1500, price: 119 },
 ];
 
 export type FAQItem = {
@@ -346,9 +342,9 @@ export type FAQItem = {
 
 export const faqs: FAQItem[] = [
   {
-    question: "Can I use the platform for free?",
+    question: "Is there a free trial?",
     answer:
-      "Yes. The Free plan gives you access to the Animate module with 3 transformations a month, no credit card required.",
+      "Yes. Every entrepreneur account starts with a 7-day free trial with full access, no card required. Add a card any time to keep your showcases live after the trial.",
   },
   {
     question: "What payment methods can I use?",
@@ -356,11 +352,11 @@ export const faqs: FAQItem[] = [
   },
   {
     question: "Can I cancel, upgrade, or downgrade at any time?",
-    answer: "Yes, you can change or cancel your plan at any time from your account settings.",
+    answer: "Yes, you can change or cancel your plan at any time. Your showcases stay live until the end of the billing period.",
   },
   {
-    question: "Can I purchase additional credits if I need more?",
-    answer: "Yes, top-up credits are available for Creator and Creator Pro plans and never expire.",
+    question: "What happens to my showcases if I run out of storage?",
+    answer: "Existing showcases stay live. You'll be asked to upgrade before publishing new ones.",
   },
   {
     question: "How can I contact the sales team?",
@@ -453,36 +449,63 @@ export const faqCategories: FAQCategory[] = [
   },
 ];
 
-export type BlogPost = {
+export type ResourceEntry = {
   slug: string;
   title: string;
   excerpt: string;
-  date: string;
+  category: string;
+  artwork: string;
+  url: string;
 };
 
-export const blogPosts: BlogPost[] = [
+export const blogPosts: ResourceEntry[] = [
+  {
+    slug: "collaborative-editing",
+    title: "Collaborative Editing is now on Metasteps",
+    excerpt: "A look at shared 3D editing, team contributions, and the latest changes to Metasteps VR access and subscriptions.",
+    category: "Product updates",
+    artwork: "animate",
+    url: "https://metasteps.com/resources/blog/collaborative-editing",
+  },
   {
     slug: "may-release",
-    title: "The new platform is here",
-    excerpt: "Bring the art you already have to life, seamlessly.",
-    date: "May 2026",
+    title: "The new Metasteps is here!",
+    excerpt: "Explore Moodle-connected learning spaces, custom GLB templates, and improvements introduced in the Convex release.",
+    category: "Product updates",
+    artwork: "worldbuild",
+    url: "https://metasteps.com/resources/blog/may-release",
   },
   {
-    slug: "designing-modules",
-    title: "Designing modules that feel alive",
-    excerpt: "A behind-the-scenes look at how we approach each transformation module.",
-    date: "April 2026",
+    slug: "design-implementation-virtual-exhibitions",
+    title: "Designing & Implementing Virtual Exhibitions",
+    excerpt: "From a curatorial idea to a visitor experience: a practical framework for planning and producing a virtual exhibition.",
+    category: "Culture & design",
+    artwork: "biennale",
+    url: "https://metasteps.com/resources/blog/design-implementation-virtual-exhibitions",
   },
   {
-    slug: "3d-to-intelligent-worlds",
-    title: "From static pieces to intelligent worlds",
-    excerpt: "AI is turning simple uploads into an explorable, understanding ecosystem.",
-    date: "March 2026",
+    slug: "from-3d-spaces-to-intelligent-worlds",
+    title: "From 3D Spaces to Intelligent Worlds",
+    excerpt: "How AI could support spatial creation, visitor guidance, accessible storytelling, and more responsive learning environments.",
+    category: "AI & immersion",
+    artwork: "frequencies",
+    url: "https://metasteps.com/resources/blog/from-3d-spaces-to-intelligent-worlds",
   },
   {
-    slug: "building-not-apps",
-    title: "Building living spaces, not apps",
-    excerpt: "Adoption stalls on content, not hardware. Here's how we're fixing that.",
-    date: "February 2026",
+    slug: "building-virtual-spaces-not-apps",
+    title: "Building Virtual Spaces, Not Apps",
+    excerpt: "Why a browser-based creation workflow can help museums and educators publish immersive content without building a dedicated app.",
+    category: "Perspectives",
+    artwork: "gallery-walk",
+    url: "https://metasteps.com/resources/blog/building-virtual-spaces-not-apps",
+  },
+  {
+    slug: "from-spatial-io-to-metasteps",
+    title: "A Special Post for the Spatial Creator Community",
+    excerpt: "Metasteps shares its approach to helping Spatial creators reuse their assets and find a new home for their virtual spaces.",
+    category: "Creator community",
+    artwork: "high-island",
+    url: "https://metasteps.com/resources/blog/from-spatial-io-to-metasteps",
   },
 ];
+

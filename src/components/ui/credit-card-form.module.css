@@ -1,0 +1,295 @@
+/* Ported from the original styled-jsx block; themed to the site's dark palette. */
+.ccp {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  color: var(--text);
+  container-type: inline-size;
+}
+/* The form needs ~340px before the expiry selects start to squash, so both
+   columns are min-sized and the grid collapses to one column when it can't
+   fit — this keeps the layout usable inside narrow parent columns too. */
+.wrap {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 32px;
+  align-items: center;
+}
+.wrap.cardRight .cardCol {
+  order: 2;
+}
+@container (max-width: 720px) {
+  .wrap.cardRight .cardCol {
+    order: 0;
+  }
+}
+
+.cardCol {
+  min-width: 0;
+}
+
+
+.card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  transform-style: preserve-3d;
+  transition: 0.8s;
+  perspective: 1000px;
+}
+.card.flip {
+  transform: rotateY(180deg);
+}
+
+.cardFront,
+.cardBack {
+  width: 100%;
+  max-width: 420px;
+  height: 233px;
+  border-radius: 20px;
+  padding: 24px 30px 30px;
+  background: linear-gradient(to right bottom, #323941, #061018);
+  box-shadow: 0 33px 50px -15px rgba(0, 0, 0, 0.66);
+  color: #fff;
+  overflow: hidden;
+  margin: 0 auto;
+  backface-visibility: hidden;
+  position: relative;
+}
+@media (max-width: 450px) {
+  .cardFront,
+  .cardBack {
+    padding: 12px 14px 16px;
+    height: 206px;
+  }
+}
+
+.cardBack {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: rotateY(180deg);
+  padding: 24px 0 0;
+}
+
+.cardFront::before,
+.cardBack::before {
+  content: "";
+  position: absolute;
+  border: 16px solid var(--ring1);
+  border-radius: 100%;
+  left: -17%;
+  top: -45px;
+  height: 300px;
+  width: 300px;
+  filter: blur(13px);
+}
+.cardFront::after,
+.cardBack::after {
+  content: "";
+  position: absolute;
+  border: 16px solid var(--ring2);
+  border-radius: 100%;
+  width: 300px;
+  top: 55%;
+  left: -200px;
+  height: 300px;
+  filter: blur(13px);
+}
+
+.hideLine {
+  height: 40px;
+  width: 100%;
+  background-color: #6b7280;
+  position: relative;
+  z-index: 1;
+}
+.cvv {
+  position: relative;
+  z-index: 1;
+  margin-top: 24px;
+  padding: 0 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.cvvField {
+  margin-top: 6px;
+  background-color: #fff;
+  border-radius: 12px;
+  height: 44px;
+  width: 100%;
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  padding: 0 12px;
+  font-size: 25px;
+  line-height: 21px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  margin-bottom: 32px;
+  position: relative;
+  z-index: 1;
+}
+
+.number {
+  font-size: 22px;
+  margin-bottom: 32px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 33px;
+  overflow: hidden;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.slot {
+  display: inline-flex;
+  margin-right: 0;
+}
+.slot:nth-child(4n) {
+  margin-right: 10px;
+}
+.digit {
+  display: flex;
+  flex-direction: column;
+  height: 33px;
+  line-height: 33px;
+  transition: transform 0.2s;
+}
+.digit.filed {
+  transform: translateY(-33px);
+}
+.row {
+  height: 33px;
+  display: block;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+}
+.holder {
+  text-transform: uppercase;
+}
+.sectionTitle {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.form {
+  border-radius: 20px;
+  background: var(--surface);
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 18px;
+}
+.form label {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+}
+.form input,
+.form select {
+  height: 58px;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  padding: 0 18px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+  border-radius: 14px;
+  outline: none;
+  background-color: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+}
+.form select {
+  padding-right: 14px;
+  cursor: pointer;
+}
+.form input::placeholder {
+  color: var(--text-muted);
+}
+/* Subtle, glow-free focus indicator (still visible for keyboard users). */
+.form input:focus,
+.form select:focus {
+  border-color: var(--text-muted);
+}
+.form input[aria-invalid="true"],
+.form select[aria-invalid="true"] {
+  border-color: #f87171;
+}
+.form select option {
+  background: var(--surface);
+}
+
+/* Expiry (two selects) + CVV. Wraps instead of shrinking so the selects
+   always stay wide enough to read. */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.expiry {
+  flex: 1 1 210px;
+  min-width: 210px;
+}
+.cvvBox {
+  flex: 0 1 110px;
+  min-width: 100px;
+}
+.date {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.err {
+  color: #f87171;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.submit {
+  margin-top: 6px;
+  height: 54px;
+  border: none;
+  border-radius: 999px;
+  font-size: 15px;
+  background: var(--accent);
+  color: #14121a;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 100ms ease;
+}
+.submit:active {
+  transform: scale(0.98);
+}
+.submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

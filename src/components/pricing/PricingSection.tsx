@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { pricingTiers } from "@/lib/data";
 import PricingCard from "@/components/pricing/PricingCard";
 import { useToast } from "@/components/ui/ToastProvider";
-import { getUser, setTier as saveTier } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
 
 export default function PricingSection() {
   const [annual, setAnnual] = useState(false);
@@ -19,11 +19,8 @@ export default function PricingSection() {
       router.push("/signup");
       return;
     }
-
-    if (tierId === "free") {
-      saveTier("free");
-      showToast("success", "You're on the Free plan.");
-      router.push("/project");
+    if (user.role !== "seller") {
+      showToast("error", "Storage plans are for entrepreneur accounts.");
       return;
     }
 
