@@ -20,7 +20,7 @@ const upstash =
 
 function filePath(collection: string) {
   const dir = process.env.VERCEL ? "/tmp/metaverse-demo" : path.join(process.cwd(), "data", "runtime");
-  return path.join(dir, `${collection}.json`);
+  return path.join(dir, `${encodeURIComponent(collection)}.json`);
 }
 
 async function upstashCmd(cmd: unknown[]) {
@@ -31,29 +31,60 @@ async function upstashCmd(cmd: unknown[]) {
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Upstash ${res.status}`);
-  return (await res.json()).result as string | null;
+  const payload = await res.json();
+  if (payload.error) throw new Error(`Upstash: ${payload.error}`);
+  return payload.result as string | null;
+}
+
+export async function readRecord<T>(key: string): Promise<T | null> {
+  if (upstash) {
+    const raw = await upstashCmd(["GET", `metaverse:${key}`]);
+    return raw === null ? null : (JSON.parse(raw) as T);
+  }
+  try {
+    return JSON.parse(await fs.readFile(filePath(key), "utf8")) as T;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+export async function writeRecord<T>(key: string, value: T): Promise<void> {
+  if (upstash) {
+    const result = await upstashCmd(["SET", `metaverse:${key}`, JSON.stringify(value)]);
+    if (result !== "OK") throw new Error("Storage write was not acknowledged.");
+    return;
+  }
+  const file = filePath(key);
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${crypto.randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(temporary, JSON.stringify(value, null, 2));
+    await fs.rename(temporary, file);
+  } catch (error) {
+    await fs.unlink(temporary).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function deleteRecord(key: string): Promise<void> {
+  if (upstash) {
+    await upstashCmd(["DEL", `metaverse:${key}`]);
+    return;
+  }
+  try {
+    await fs.unlink(filePath(key));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
 }
 
 export async function readCollection<T>(collection: string): Promise<T[]> {
-  if (upstash) {
-    const raw = await upstashCmd(["GET", `metaverse:${collection}`]);
-    return raw ? (JSON.parse(raw) as T[]) : ((seeds[collection] ?? []) as T[]);
-  }
-  try {
-    return JSON.parse(await fs.readFile(filePath(collection), "utf8")) as T[];
-  } catch {
-    return (seeds[collection] ?? []) as T[];
-  }
+  return (await readRecord<T[]>(collection)) ?? ((seeds[collection] ?? []) as T[]);
 }
 
 export async function writeCollection<T>(collection: string, items: T[]) {
-  if (upstash) {
-    await upstashCmd(["SET", `metaverse:${collection}`, JSON.stringify(items)]);
-    return;
-  }
-  const file = filePath(collection);
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, JSON.stringify(items, null, 2));
+  await writeRecord(collection, items);
 }
 
 export const storageBackend = upstash ? "upstash" : process.env.VERCEL ? "tmp-file" : "file";

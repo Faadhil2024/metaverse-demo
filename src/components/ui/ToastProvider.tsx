@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useCallback } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle, WarningCircle, X } from "@phosphor-icons/react/dist/ssr";
 
-type Toast = { id: number; type: "success" | "error"; message: string };
+type Toast = { id: string; type: "success" | "error"; message: string };
 type ToastContextType = { showToast: (type: "success" | "error", message: string) => void };
 
 const ToastContext = createContext<ToastContextType | null>(null);
@@ -19,7 +19,7 @@ export default function ToastProvider({ children }: { children: React.ReactNode 
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const showToast = useCallback((type: "success" | "error", message: string) => {
-    const id = Date.now();
+    const id = crypto.randomUUID();
     setToasts((prev) => [...prev, { id, type, message }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));

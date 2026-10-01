@@ -27,16 +27,19 @@ export default function RootLayout({
 }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
+  const isImmersive = /^\/playground\/[^/]+(?:\/edit)?$/.test(pathname) || pathname.startsWith("/scan/") || pathname.startsWith("/ar/");
 
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
       <body className="flex min-h-screen flex-col">
         <ToastProvider>
-          <SmoothScroll>
-            {!isHome && <Nav />}
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </SmoothScroll>
+          {isImmersive ? <main className="h-dvh overflow-hidden">{children}</main> : (
+            <SmoothScroll>
+              {!isHome && <Nav />}
+              <main className="flex-1">{children}</main>
+              <Footer />
+            </SmoothScroll>
+          )}
         </ToastProvider>
       </body>
     </html>

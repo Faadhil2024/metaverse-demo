@@ -3,6 +3,9 @@ import { createShowcase, deleteShowcase, listShowcases } from "@/lib/showcases";
 import { findAccount } from "@/lib/accounts";
 import { MAX_SHOWCASES, MIN_PRICE } from "@/lib/account-types";
 import { showcaseCategories } from "@/lib/showcase-types";
+import { readScanBody, scanErrorResponse } from "@/lib/scan-validation";
+
+export const runtime = "nodejs";
 
 const MAX_IMAGE_CHARS = 1_500_000; // ~1.1 MB data URL — images are resized client-side
 
@@ -12,7 +15,14 @@ export async function GET() {
 
 // Demo only: identifies the seller by email in the body (no real session).
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
+  try {
+    return await publishShowcase(await readScanBody(request));
+  } catch (error) {
+    return scanErrorResponse(error);
+  }
+}
+
+async function publishShowcase(body: Record<string, unknown>) {
   const ownerEmail = String(body?.ownerEmail ?? "").trim();
   const title = String(body?.title ?? "").trim();
   const tagline = String(body?.tagline ?? "").trim().slice(0, 80);
@@ -26,9 +36,9 @@ export async function POST(request: Request) {
   if (!account || account.role !== "seller") return NextResponse.json({ error: "Only entrepreneur accounts can publish showcases." }, { status: 403 });
   if (account.status === "canceled") return NextResponse.json({ error: "Your account is read-only. Reactivate to publish." }, { status: 403 });
   if (!account.trialStartDate && !account.cardOnFile) return NextResponse.json({ error: "Claim your free trial to start publishing." }, { status: 403 });
-  if (!title) return NextResponse.json({ error: "Give your product a name." }, { status: 400 });
+  if (!title || title.length > 60) return NextResponse.json({ error: "Product names must contain 1 to 60 characters." }, { status: 400 });
   if (!Number.isFinite(price) || price < MIN_PRICE) return NextResponse.json({ error: `Price must be at least $${MIN_PRICE}.` }, { status: 400 });
-  if (story.length < 10) return NextResponse.json({ error: "Write a short story for your product." }, { status: 400 });
+  if (story.length < 10 || story.length > 500) return NextResponse.json({ error: "Product stories must contain 10 to 500 characters." }, { status: 400 });
   if (!image.startsWith("data:image/")) return NextResponse.json({ error: "Upload a product photo first." }, { status: 400 });
   if (image.length > MAX_IMAGE_CHARS) return NextResponse.json({ error: "That image is too large. Try a smaller photo." }, { status: 413 });
 
@@ -45,7 +55,7 @@ export async function POST(request: Request) {
     story,
     image,
     displayMode,
-  });
+  }, body.scanTarget);
   return NextResponse.json({ showcase }, { status: 201 });
 }
 

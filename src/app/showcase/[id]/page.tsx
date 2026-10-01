@@ -4,6 +4,8 @@ import { ArrowLeft, Eye, Heart, Cube, ShoppingBag } from "@phosphor-icons/react/
 import ARViewer from "@/components/showcase/ARViewer";
 import { getShowcase, recordView } from "@/lib/showcases";
 import { formatPrice } from "@/lib/showcase-types";
+import { showcaseScanId } from "@/lib/scan-types";
+import ProductQR from "@/components/scan/ProductQR";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +56,7 @@ export default async function ShowcasePage({ params }: { params: Promise<{ id: s
               Enquire about this piece
             </Link>
           </div>
+          <ProductQR scanId={showcaseScanId(showcase.id)} title={showcase.title} />
         </div>
       </div>
     </div>

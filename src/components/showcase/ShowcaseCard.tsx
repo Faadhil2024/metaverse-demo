@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowUpRight, ArrowsClockwise, Cube, Eye, Heart, Trash } from "@phosphor-icons/react/dist/ssr";
 import { formatPrice, type Showcase } from "@/lib/showcase-types";
+import { showcaseScanId } from "@/lib/scan-types";
+import ScanLink from "@/components/scan/ScanLink";
 
 // Same visual language as explore/ModuleCard, but driven by seller uploads.
 export default function ShowcaseCard({ showcase, onDelete, soldCount = 0 }: { showcase: Showcase; onDelete?: () => void; soldCount?: number }) {
@@ -49,6 +51,7 @@ export default function ShowcaseCard({ showcase, onDelete, soldCount = 0 }: { sh
         </div>
         {showcase.tagline && <p className="mt-1 text-xs text-[var(--accent)]">{showcase.tagline}</p>}
         <p className="mt-2 mb-5 text-[13px] leading-5 text-[#b4afbd]">{excerpt}</p>
+        <div className="mb-4"><ScanLink scanId={showcaseScanId(showcase.id)} title={showcase.title} /></div>
         <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-[11px]">
           <div className="flex items-center gap-3 text-[#b4afbd]">
             <span className="flex items-center gap-1"><Heart size={13} aria-hidden="true" />{showcase.likes}</span>

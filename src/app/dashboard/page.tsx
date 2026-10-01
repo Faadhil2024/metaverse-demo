@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Cube } from "@phosphor-icons/react/dist/ssr";
 import SellerGate from "@/components/seller/SellerGate";
+import PlaygroundDashboard from "@/components/playground/PlaygroundDashboard";
 import ClaimGuide from "@/components/seller/ClaimGuide";
 import TrialStats from "@/components/seller/TrialStats";
 import SalesList from "@/components/seller/SalesList";
@@ -11,7 +12,7 @@ import ShowcaseCard from "@/components/showcase/ShowcaseCard";
 import { useToast } from "@/components/ui/ToastProvider";
 import type { Showcase } from "@/lib/showcase-types";
 import type { Order } from "@/lib/order-types";
-import { MAX_SHOWCASES, type User, type SellerAccess } from "@/lib/auth";
+import { MAX_SHOWCASES, useSession, type User, type SellerAccess } from "@/lib/auth";
 
 function Dashboard({ user, access, readOnly }: { user: User; access: SellerAccess; readOnly: boolean }) {
   const { showToast } = useToast();
@@ -55,7 +56,7 @@ function Dashboard({ user, access, readOnly }: { user: User; access: SellerAcces
     return (
       <div className="mx-auto max-w-6xl px-6 py-16">
         <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--accent)]">Dashboard</p>
-        <h1 className="mb-8 font-display text-4xl">Let&apos;s get you set up</h1>
+        <h2 className="mb-8 font-display text-3xl">Set up legacy showcases</h2>
         <ClaimGuide firstName={first} />
       </div>
     );
@@ -66,7 +67,7 @@ function Dashboard({ user, access, readOnly }: { user: User; access: SellerAcces
       <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--accent)]">Dashboard</p>
-          <h1 className="font-display text-4xl">Welcome back, {first}</h1>
+          <h2 className="font-display text-3xl">Your AR showcases, {first}</h2>
           <p className="mt-2 text-sm text-[var(--text-muted)]">Your AR showcases, at a glance.</p>
         </div>
         {!building && (
@@ -74,7 +75,7 @@ function Dashboard({ user, access, readOnly }: { user: User; access: SellerAcces
             type="button"
             onClick={() => (atLimit ? showToast("error", `You've used all ${MAX_SHOWCASES} showcase slots. Remove one to add another.`) : setBuilding(true))}
             disabled={readOnly}
-            className="flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-[#14121A] transition-transform duration-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2.5 text-sm font-medium transition-transform duration-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={16} weight="bold" />
             New showcase
@@ -124,5 +125,9 @@ function Dashboard({ user, access, readOnly }: { user: User; access: SellerAcces
 }
 
 export default function DashboardPage() {
-  return <SellerGate>{(ctx) => <Dashboard {...ctx} />}</SellerGate>;
+  const user = useSession();
+  return <>
+    {user?.role === "seller" && <div className="mx-auto max-w-6xl px-6 pt-16"><h1 className="mb-8 font-display text-4xl">Your creator dashboard</h1><PlaygroundDashboard key={user.email} user={user} /><div className="border-t border-[var(--border)] pt-6 text-xs uppercase tracking-[0.18em] text-[var(--text-muted)]">Legacy AR showcases & trial tools</div></div>}
+    <SellerGate>{(ctx) => <Dashboard {...ctx} />}</SellerGate>
+  </>;
 }

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { compileScanTarget } from "@/lib/scan-compiler-client";
+import { prepareScanImage } from "@/lib/scan-publish-client";
 import { UploadSimple, Sparkle, Spinner, ArrowCounterClockwise, X, ImageSquare, ArrowsClockwise, Check } from "@phosphor-icons/react/dist/ssr";
 import ARViewer from "@/components/showcase/ARViewer";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -46,6 +48,9 @@ export default function ShowcaseBuilder({ user, onSaved, onClose }: { user: User
   const [original, setOriginal] = useState<string | null>(null);
   const [enhancing, setEnhancing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [scanProgress, setScanProgress] = useState<number | null>(null);
+  const publishing = useRef<AbortController | null>(null);
+  useEffect(() => () => publishing.current?.abort(), []);
 
   const priceNum = Number(price);
   const priceOk = Number.isFinite(priceNum) && priceNum >= MIN_PRICE;
@@ -55,7 +60,7 @@ export default function ShowcaseBuilder({ user, onSaved, onClose }: { user: User
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      setImage(await readAndResize(file));
+      setImage((await prepareScanImage(await readAndResize(file))).dataUrl);
       setModelReady(false);
       setDisplayMode("still");
       showToast("success", "Photo added. Here's how it looks in a room.");
@@ -90,7 +95,7 @@ export default function ShowcaseBuilder({ user, onSaved, onClose }: { user: User
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Enhancement failed.");
       setOriginal(story);
-      setStory(data.enhanced);
+      setStory(String(data.enhanced).slice(0, 500));
       showToast("success", "Story enhanced. Edit anything you like before publishing.");
     } catch (err) {
       showToast("error", err instanceof Error ? err.message : "Enhancement failed.");
@@ -100,24 +105,33 @@ export default function ShowcaseBuilder({ user, onSaved, onClose }: { user: User
   }
 
   async function handleSave() {
+    if (publishing.current) return;
     if (!image) return showToast("error", "Upload a product photo first.");
     if (!title.trim()) return showToast("error", "Give your product a name.");
     if (!priceOk) return showToast("error", `Price must be at least ${formatPrice(MIN_PRICE)}.`);
-    if (story.trim().length < 10) return showToast("error", "Write a short story for your product.");
+    if (story.trim().length < 10 || story.length > 500) return showToast("error", "Write a story between 10 and 500 characters.");
+    if (title.trim().length > 60) return showToast("error", "Keep the product title under 61 characters.");
     setSaving(true);
+    const controller = new AbortController();
+    publishing.current = controller;
     try {
+      const photo = await prepareScanImage(image);
+      const scanTarget = await compileScanTarget(photo, setScanProgress, controller.signal);
       const res = await fetch("/api/showcases", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ownerEmail: user.email, title, tagline, price: priceNum, category, story, image, displayMode }),
+        body: JSON.stringify({ ownerEmail: user.email, title, tagline, price: priceNum, category, story, image: photo.dataUrl, displayMode, scanTarget }),
+        signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Couldn't publish.");
       showToast("success", "Showcase published. It's now live in Explore.");
       onSaved(data.showcase);
     } catch (err) {
-      showToast("error", err instanceof Error ? err.message : "Couldn't publish.");
+      if (!controller.signal.aborted) showToast("error", err instanceof Error ? err.message : "Couldn't publish.");
     } finally {
+      publishing.current = null;
+      setScanProgress(null);
       setSaving(false);
     }
   }
@@ -150,8 +164,9 @@ export default function ShowcaseBuilder({ user, onSaved, onClose }: { user: User
           <label className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border)] px-4 py-2.5 text-sm transition-colors duration-150 hover:border-[var(--text-muted)] hover:text-[var(--text)]">
             <UploadSimple size={16} />
             {image ? "Replace photo" : "Upload product photo"}
-            <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
+            <input type="file" accept="image/*" onChange={handleUpload} disabled={saving} className="hidden" />
           </label>
+          <p className="text-xs leading-5 text-[var(--text-muted)]">Photos with some background detail or texture scan more reliably than plain white-background shots.</p>
 
           <div>
             <span className={label}>2 · Display mode</span>
@@ -193,7 +208,7 @@ export default function ShowcaseBuilder({ user, onSaved, onClose }: { user: User
           <div>
             <span className={label}>3 · Card details</span>
             <div className="flex flex-col gap-3">
-              <input placeholder="Product name" value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
+              <input placeholder="Product name" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} className={field} />
               <input placeholder="One-line tagline (optional)" value={tagline} maxLength={80} onChange={(e) => setTagline(e.target.value)} className={field} />
               <select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
                 {showcaseCategories.map((c) => <option key={c}>{c}</option>)}
@@ -213,11 +228,13 @@ export default function ShowcaseBuilder({ user, onSaved, onClose }: { user: User
             <textarea
               id="story"
               rows={7}
+              maxLength={500}
               value={story}
               onChange={(e) => setStory(e.target.value)}
               placeholder="e.g. This is a three-seater sofa my dad and I built from reclaimed teak. It took us two months. The cushions are stuffed with kapok, so they stay cool in the heat…"
               className={`${field} resize-y leading-6`}
             />
+            <p className="mt-1 text-right text-xs text-[var(--text-muted)]">{story.length}/500</p>
             <button
               type="button"
               onClick={handleEnhance}
@@ -258,7 +275,7 @@ export default function ShowcaseBuilder({ user, onSaved, onClose }: { user: User
             className="flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-medium text-[#14121A] transition-transform duration-100 active:scale-95 disabled:opacity-60"
           >
             {saving && <Spinner size={16} className="animate-spin" />}
-            {saving ? "Publishing..." : "Publish showcase"}
+            {saving ? scanProgress === null ? "Preparing AR target..." : `Preparing AR · ${Math.round(scanProgress)}%` : "Publish showcase"}
           </button>
         </div>
       </div>
