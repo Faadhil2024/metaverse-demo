@@ -183,6 +183,8 @@ export default function FeaturedExhibition() {
 
         </div>
       )}
-    </section>
-  );
+        </section>
+          );
 }
+
+    
