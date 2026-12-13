@@ -126,8 +126,70 @@ function Dashboard({ user, access, readOnly }: { user: User; access: SellerAcces
 
 export default function DashboardPage() {
   const user = useSession();
-  return <>
-    {user?.role === "seller" && <div className="mx-auto max-w-6xl px-6 pt-16"><h1 className="mb-8 font-display text-4xl">Your creator dashboard</h1><PlaygroundDashboard key={user.email} user={user} /><div className="border-t border-[var(--border)] pt-6 text-xs uppercase tracking-[0.18em] text-[var(--text-muted)]">Legacy AR showcases & trial tools</div></div>}
-    <SellerGate>{(ctx) => <Dashboard {...ctx} />}</SellerGate>
-  </>;
+
+  if (user?.role !== "seller") {
+    return (
+      <SellerGate>
+        {(ctx) => <Dashboard {...ctx} />}
+      </SellerGate>
+    );
+  }
+
+  return (
+    <>
+      <section className="min-h-[75svh] bg-[#F5F1E8] px-6 py-12 text-[#20201E] sm:px-8 lg:px-16 lg:py-20 2xl:px-20">
+
+        <div className="mb-12">
+
+          <h1 className="font-display text-5xl font-normal tracking-tight sm:text-6xl">
+            Creator workspace
+          </h1>
+
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-[#655D54]">
+            Create, curate and publish your interactive exhibitions.
+          </p>
+
+        </div>
+
+        <PlaygroundDashboard
+          key={user.email}
+          user={user}
+        />
+
+      </section>
+
+      {/* Existing individual artwork and commerce tools */}
+      <section className="bg-[#25221F] text-[#F5F1E8]">
+
+        <details className="group">
+
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-5 px-6 py-8 focus-visible:outline-2 focus-visible:outline-offset-[-4px] sm:px-8 lg:px-16 2xl:px-20 [&::-webkit-details-marker]:hidden">
+
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl">
+                Individual showcases &amp; sales
+              </h2>
+
+              <p className="mt-2 text-sm text-[#C5B9AB]">
+                Manage standalone artworks, purchases and account plans.
+              </p>
+            </div>
+
+            <Plus
+              size={24}
+              aria-hidden="true"
+              className="shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none"
+            />
+
+          </summary>
+
+          <SellerGate>
+            {(ctx) => <Dashboard {...ctx} />}
+          </SellerGate>
+
+        </details>
+
+      </section>
+    </>
+  );
 }

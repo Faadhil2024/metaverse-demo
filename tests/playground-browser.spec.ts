@@ -96,10 +96,10 @@ test("seller UI with mocked API/AI/compiler creates three slots, uploads large a
   });
   await page.route("**/api/enhance-story", (route) => route.fulfill({ json: { enhanced: "A considered piece for everyday living. ".repeat(20) } }));
   await page.goto(`${origin}/dashboard`);
-  await page.getByRole("button", { name: "Create live playground" }).click();
+  await page.getByRole("button", { name: "Create exhibition" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Browser test gallery");
   await page.getByLabel("Tagline (optional)").fill("A three-canvas collection");
-  await page.getByRole("button", { name: "Create & enter hall" }).click();
+  await page.getByRole("button", { name: "Create & open editor" }).click();
   await expect(page.locator("canvas")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Coming soon", { exact: true })).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeDisabled();
