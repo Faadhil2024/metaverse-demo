@@ -1,38 +1,76 @@
 import Link from "next/link";
-import { Sparkle } from "@phosphor-icons/react/dist/ssr";
+
+const sections = [
+  {
+    title: "Discover",
+    links: [
+      { label: "Home", href: "/" },
+      { label: "Explore exhibitions", href: "/explore" },
+      { label: "Resources", href: "/resources" },
+    ],
+  },
+  {
+    title: "For creators",
+    links: [
+      { label: "Create an exhibition", href: "/signup" },
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Contact us", href: "/contact" },
+    ],
+  },
+];
 
 export default function Footer() {
   return (
-    <footer className="border-t border-[var(--border)] bg-[var(--surface)]">
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-14 md:flex-row md:justify-between">
-        <div className="flex items-center gap-2 font-display text-lg">
-          <Sparkle size={18} weight="fill" className="text-[var(--accent)]" />
-          Metaverse
+    <footer className="bg-[#E9E1D4] px-6 pb-8 pt-14 text-[#20201E] sm:px-8 lg:px-16 lg:pt-20 2xl:px-20">
+
+      <div className="grid gap-10 md:grid-cols-[1fr_1fr] lg:grid-cols-[1.4fr_0.6fr_0.6fr]">
+
+        {/* Identity */}
+        <div>
+          <Link
+            href="/"
+            className="font-display inline-block text-4xl font-normal tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4"
+          >
+            Metaverse
+          </Link>
+
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#655D54]">
+            Connecting art, people and experiences beyond
+            the physical exhibition.
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-16 gap-y-3 text-sm text-[var(--text-muted)] sm:grid-cols-3">
-          <div className="flex flex-col gap-3">
-            <Link href="/" className="hover:text-[var(--text)]">Home</Link>
-            <Link href="/explore" className="hover:text-[var(--text)]">Explore</Link>
-            <Link href="/resources" className="hover:text-[var(--text)]">Resources</Link>
-          </div>
+        {/* Footer navigation */}
+        {sections.map((section) => (
+          <nav
+            key={section.title}
+            aria-label={section.title}
+          >
+            <h2 className="mb-5 text-sm font-semibold">
+              {section.title}
+            </h2>
 
-          <div className="flex flex-col gap-3">
-            <Link href="/dashboard" className="hover:text-[var(--text)]">Dashboard</Link>
-            <Link href="/contact" className="hover:text-[var(--text)]">Contact us</Link>
-          </div>
+            <ul className="space-y-4">
+              {section.links.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="text-sm text-[#655D54] underline-offset-4 transition-colors hover:text-[#20201E] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
 
-          <div className="col-span-2 flex flex-col gap-3 sm:col-span-1">
-            <span className="cursor-default hover:text-[var(--text)]">Privacy</span>
-            <span className="cursor-default hover:text-[var(--text)]">Terms of Service</span>
-            <span className="cursor-default hover:text-[var(--text)]">Refund Policy</span>
-          </div>
-        </div>
       </div>
 
-      <div className="border-t border-[var(--border)] px-6 py-6 text-center text-xs text-[var(--text-muted)]">
-        © 2026 Metaverse. All rights reserved.
+      <div className="mt-14 text-sm text-[#655D54]">
+        © {new Date().getFullYear()} Metaverse
       </div>
+
     </footer>
   );
 }

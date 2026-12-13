@@ -2,53 +2,89 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SquaresFour } from "@phosphor-icons/react/dist/ssr";
+
 import { logout, useSession } from "@/lib/auth";
 
-export default function AuthNavLinks({ transparent = false }: { transparent?: boolean }) {
+export default function AuthNavLinks({
+  transparent = false,
+  onNavigate,
+}: {
+  transparent?: boolean;
+  onNavigate?: () => void;
+}) {
   const user = useSession();
   const router = useRouter();
 
-  const muted = transparent ? "text-white/80 hover:text-white" : "text-[var(--text-muted)] hover:text-[var(--text)]";
-  const solid = transparent ? "bg-white text-black" : "bg-[var(--accent)] text-[#14121A]";
+  const linkClass =
+    "whitespace-nowrap text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4";
+
+  const buttonClass = `inline-flex items-center justify-center whitespace-nowrap rounded-md px-5 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 ${
+    transparent
+      ? "bg-[#F5F1E8] text-[#20201E] hover:bg-white"
+      : "bg-[#20201E] text-[#F5F1E8] hover:bg-[#44403A]"
+  }`;
 
   if (user) {
     const seller = user.role === "seller";
+
     return (
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+
         {seller && (
-          <Link href="/pricing" className={`hidden text-sm transition-colors duration-150 sm:block ${muted}`}>
-            Pricing
-          </Link>
+          <>
+            <Link
+              href="/pricing"
+              onClick={onNavigate}
+              className={linkClass}
+            >
+              Pricing
+            </Link>
+
+            <Link
+              href="/dashboard"
+              onClick={onNavigate}
+              className={buttonClass}
+            >
+              Dashboard
+            </Link>
+          </>
         )}
-        <span className={`hidden items-center gap-2 text-xs sm:flex ${transparent ? "text-white/70" : "text-[var(--text-muted)]"}`}>
-          <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-medium ${transparent ? "bg-white/20 text-white" : "bg-[var(--surface)] text-[var(--text)] border border-[var(--border)]"}`}>
-            {user.name.charAt(0)}
-          </span>
-          {user.name.split(" ")[0]}
-        </span>
-        <Link
-          href={seller ? "/dashboard" : "/explore"}
-          className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-transform duration-100 active:scale-95 ${solid}`}
+
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            onNavigate?.();
+            router.push("/");
+          }}
+          className={linkClass}
         >
-          {seller && <SquaresFour size={15} weight="bold" />}
-          {seller ? "Dashboard" : "Explore"}
-        </Link>
-        <button type="button" onClick={() => { logout(); router.push("/"); }} className={`text-sm transition-colors duration-150 ${muted}`}>
           Log out
         </button>
+
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <Link href="/login" className={`text-sm transition-colors duration-150 active:scale-95 ${muted}`}>
+    <div className="flex flex-wrap items-center gap-5">
+
+      <Link
+        href="/login"
+        onClick={onNavigate}
+        className={linkClass}
+      >
         Log in
       </Link>
-      <Link href="/signup" className={`rounded-full px-4 py-2 text-sm font-medium transition-transform duration-100 active:scale-95 ${solid}`}>
+
+      <Link
+        href="/signup"
+        onClick={onNavigate}
+        className={buttonClass}
+      >
         Get started
       </Link>
+
     </div>
   );
 }
