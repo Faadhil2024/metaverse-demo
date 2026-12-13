@@ -1,65 +1,67 @@
-import { modules } from "@/lib/data";
-import ModuleCard from "@/components/explore/ModuleCard";
 import ShowcaseCard from "@/components/showcase/ShowcaseCard";
 import { listShowcases } from "@/lib/showcases";
-import { JustAddedPlaygrounds } from "@/components/playground/PlaygroundCard";
+
+import ExploreExhibitions from "@/components/explore/ExploreExhibitions";
+import ExternalExperiences from "@/components/explore/ExternalExperiences";
 
 export const dynamic = "force-dynamic";
 
-export default async function Explore() {
+export default async function Explore({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string | string[];
+    sort?: string | string[];
+  }>;
+}) {
+  const params = await searchParams;
+
+  const query =
+    typeof params.q === "string"
+      ? params.q.trim().slice(0, 120)
+      : "";
+
+  const sort = params.sort === "name" ? "name" : "recent";
+
   const showcases = await listShowcases().catch(() => []);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-20">
-      <JustAddedPlaygrounds />
-      {showcases.length > 0 && (
-        <section className="mb-20">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-            <div className="max-w-xl">
-              <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--accent)]">
-                From our entrepreneurs
-              </p>
-              <h2 className="font-display text-4xl">Products brought to life</h2>
-              <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-                Real products from real makers, each with its story. Open one to
-                see it placed in a room.
+    <>
+      <ExploreExhibitions query={query} sort={sort} />
+
+      <div className="bg-[#25221F] px-6 py-16 text-[#F5F1E8] sm:px-8 lg:px-16 lg:py-24 2xl:px-20">
+
+        {showcases.length > 0 && (
+          <section className="mb-20">
+
+            <div className="mb-10">
+              <h2 className="font-display text-4xl">
+                Products brought to life
+              </h2>
+
+              <p className="mt-3 max-w-xl text-sm leading-6 text-[#C5B9AB]">
+                Discover products from independent makers
+                and experience them in augmented reality.
               </p>
             </div>
-            <div className="text-xs leading-5 text-[var(--text-muted)]">
-              <p className="text-[var(--text)]">{showcases.length} live showcase{showcases.length === 1 ? "" : "s"}</p>
-              <p>AR previews · Created by sellers</p>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+
+              {showcases.map((showcase) => (
+                <ShowcaseCard
+                  key={showcase.id}
+                  showcase={showcase}
+                />
+              ))}
+
             </div>
-          </div>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {showcases.map((s) => (
-              <ShowcaseCard key={s.id} showcase={s} />
-            ))}
-          </div>
-        </section>
-      )}
 
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-        <div className="max-w-xl">
-          <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--accent)]">
-            Art beyond the canvas
-          </p>
-          <h2 className="font-display text-4xl">Explore modules</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-            Discover new ways to experience art, from immersive galleries to
-            worlds in motion. Find your next experience and step inside.
-          </p>
-        </div>
-        <div className="text-xs leading-5 text-[var(--text-muted)]">
-          <p className="text-[var(--text)]">{modules.length} curated experiences</p>
-          <p>Illustrated covers · Opens on external platforms</p>
-        </div>
-      </div>
+          </section>
+        )}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {modules.map((module) => (
-          <ModuleCard key={module.id} module={module} />
-        ))}
+        <ExternalExperiences />
+
       </div>
-    </div>
+    </>
   );
 }
