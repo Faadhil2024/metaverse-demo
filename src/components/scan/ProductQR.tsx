@@ -13,7 +13,7 @@ export default function ProductQR({
 }: {
   scanId: string;
   title: string;
-  appearance?: "default" | "editorial";
+  appearance?: "default" | "editorial" | "handoff";
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -97,6 +97,45 @@ export default function ProductQR({
     }
   }
 
+  if (appearance === "handoff") {
+    const local = url && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
+    return (
+      <section aria-label="Continue on your phone" className="mt-6 hidden items-center gap-5 md:flex">
+        <canvas
+          ref={canvas}
+          aria-label={`QR code opening the scan page for ${title}`}
+          role="img"
+          className={`size-36 shrink-0 bg-white ${ready && !local ? "" : "hidden"}`}
+        />
+        <div className="max-w-xs">
+          <h2 className="font-display text-2xl">View in AR</h2>
+          {local ? (
+            <p className="mt-2 text-sm leading-6 text-[#655D54]">
+              Open the deployed HTTPS site to scan from a phone. This link only works on this computer.
+            </p>
+          ) : failed ? (
+            <button type="button" onClick={() => setAttempt((value) => value + 1)}
+              className="min-h-11 underline focus-visible:outline-2 focus-visible:outline-offset-4">
+              Retry QR
+            </button>
+          ) : (
+            <p role="status" className="mt-2 text-base leading-6 text-[#655D54]">
+              {ready
+                ? "Scan the code with your phone, tap Start Scanning, then aim at the artwork on this screen."
+                : "Preparing QR code..."}
+            </p>
+          )}
+          {url && !local && (
+            <button type="button" onClick={copy} className="min-h-11 text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4">
+              Copy phone link
+            </button>
+          )}
+          {failed && url && <a className="block break-all underline" href={url}>{url}</a>}
+        </div>
+      </section>
+    );
+  }
+
   // Editorial appearance for the redesigned artwork page.
   if (appearance === "editorial") {
     return (
@@ -109,8 +148,7 @@ export default function ProductQR({
         </h2>
 
         <p className="mt-3 text-base leading-relaxed text-[#655D54]">
-          Scan this QR code with your phone, then point
-          your camera at the artwork.
+          Open the artwork here, or scan the code with another device.
         </p>
 
         <div className="mt-6 flex flex-wrap items-start gap-6">
@@ -135,11 +173,12 @@ export default function ProductQR({
           <div className="flex min-w-0 flex-col items-start gap-4">
 
             <Link
-  href={`/scan/${encodeURIComponent(scanId)}?start=1`}
-  className="inline-flex rounded-md bg-[#20201E] px-5 py-3 text-sm font-medium text-[#F5F1E8] transition-colors hover:bg-[#44403A] focus-visible:outline-2 focus-visible:outline-offset-4"
->
-  Open AR experience
-</Link>
+              href={`/scan/${encodeURIComponent(scanId)}`}
+              className="inline-flex whitespace-nowrap rounded-md bg-[#20201E] px-5 py-3 text-sm font-medium text-[#F5F1E8] transition-colors hover:bg-[#44403A] focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              <span className="md:hidden">Open AR scanner</span>
+              <span className="hidden md:inline">Explore artwork</span>
+            </Link>
 
             <button
               type="button"

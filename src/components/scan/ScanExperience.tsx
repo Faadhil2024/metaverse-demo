@@ -46,13 +46,67 @@ function useScanProduct(scanId: string) {
   return { product, error, retry: () => setAttempt((value) => value + 1) };
 }
 
-export default function ScanExperience({
-  scanId,
-  autoStart = false,
-}: {
-  scanId: string;
-  autoStart?: boolean;
-}) {
+function ArtworkViewer({ product }: { product: ScanProduct }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [zoom, setZoom] = useState(false);
+
+  return (
+    <div className="min-w-0 md:sticky md:top-3 md:self-start">
+      <button
+        type="button"
+        aria-label="Enlarge artwork"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+        className="group block w-full cursor-zoom-in text-left focus-visible:outline-2 focus-visible:outline-offset-4"
+      >
+        <Image
+          src={product.image.dataUrl}
+          alt={product.title}
+          width={product.image.width}
+          height={product.image.height}
+          unoptimized
+          className="block h-auto max-h-[32svh] w-full object-contain object-left md:max-h-[72svh]"
+        />
+        <span className="mt-2 inline-block text-sm font-medium underline-offset-4 group-hover:underline">
+          Enlarge artwork
+        </span>
+      </button>
+      <dialog
+        ref={dialog}
+        aria-label={product.title}
+        onClose={() => setZoom(false)}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-[#20201E] p-0 text-[#F5F1E8] backdrop:bg-black/80"
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex shrink-0 items-center justify-between gap-4 px-5 py-3 sm:px-10">
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="min-h-11 font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              Close artwork
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((value) => !value)}
+              className="min-h-11 font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {zoom ? "Fit to screen" : "Zoom in"}
+            </button>
+          </div>
+          <div tabIndex={0} role="region" aria-label="Artwork detail"
+            className="min-h-0 flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2">
+            <div className={zoom ? "relative h-[200%] w-[200%]" : "relative h-full w-full"}>
+              <Image src={product.image.dataUrl} alt={product.title} fill unoptimized className="object-contain" />
+            </div>
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
+export default function ScanExperience({ scanId }: { scanId: string }) {
   const { product, error: loadError, retry } = useScanProduct(scanId);
   const { showToast } = useToast();
   const [state, setState] = useState<ScanState>("landing");
@@ -62,7 +116,6 @@ export default function ScanExperience({
   const [sellerOpen, setSellerOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const session = useRef<Session | null>(null);
-  const autoStarted = useRef(false);
 
   const dispose = useCallback(() => {
     const current = session.current;
@@ -145,12 +198,6 @@ export default function ScanExperience({
     }
   }, [product, dispose, showToast]);
 
-  useEffect(() => {
-    if (!autoStart || !product || autoStarted.current || state !== "landing") return;
-    autoStarted.current = true;
-    void start();
-  }, [autoStart, product, state, start]);
-
   function cancel() {
     dispose();
     setSellerOpen(false);
@@ -203,22 +250,18 @@ export default function ScanExperience({
             <p role="status" className="pt-12">Loading artwork...</p>
           ) : (
             <div className="grid min-h-full content-start items-center gap-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:content-center md:gap-12 xl:gap-20">
-              <Image
-                src={product.image.dataUrl}
-                alt={product.title}
-                width={product.image.width}
-                height={product.image.height}
-                unoptimized
-                className="block h-auto max-h-[34svh] w-full object-contain object-left md:max-h-[76svh]"
-              />
+              <ArtworkViewer product={product} />
               <div className="min-w-0">
                 <h1 className="font-display break-words text-4xl leading-[1.06] tracking-tight sm:text-5xl xl:text-7xl">
                   {product.title}
                 </h1>
                 <p className="mt-3 break-words font-medium text-[#655D54]">By {product.seller.name}</p>
-                <p className="mt-6 max-w-md text-base leading-relaxed sm:text-lg">
-                  Find this image in print or on another screen. Point your camera
-                  at it and keep all four corners in view.
+                <p className="mt-6 hidden max-w-prose whitespace-pre-wrap leading-7 [overflow-wrap:anywhere] md:block">
+                  {product.story}
+                </p>
+                <ProductQR scanId={scanId} title={product.title} appearance="handoff" />
+                <p className="mt-5 max-w-md leading-relaxed text-[#655D54] md:hidden">
+                  To scan, point your camera at a print or another screen showing this artwork.
                 </p>
                 {error && (
                   <div role="alert" className="mt-5 max-w-md break-words leading-relaxed text-[#8B3528]">
@@ -226,13 +269,24 @@ export default function ScanExperience({
                     <p className="mt-2">Check camera permissions and close other apps using the camera.</p>
                   </div>
                 )}
-                <button type="button" onClick={() => void start()} className={`${buttonClass} mt-7`}>
+                <button type="button" onClick={() => void start()} className={`${buttonClass} mt-4 md:bg-transparent md:px-0 md:text-[#20201E] md:underline md:underline-offset-4 md:hover:bg-transparent`}>
                   <Camera size={21} aria-hidden="true" />
-                  {state === "error" ? "Retry scanning" : "Start Scanning"}
+                  {state === "error" ? "Retry scanning" : (
+                    <>
+                      <span className="md:hidden">Start Scanning</span>
+                      <span className="hidden md:inline">Use camera on this device</span>
+                    </>
+                  )}
                 </button>
                 <p className="mt-3 text-sm font-medium text-[#655D54]">
                   Camera only. No microphone access needed.
                 </p>
+                <details className="mt-5 md:hidden">
+                  <summary className="min-h-11 cursor-pointer text-base font-medium underline underline-offset-4 focus-visible:outline-2">
+                    Read story without camera
+                  </summary>
+                  <p className="whitespace-pre-wrap leading-7 [overflow-wrap:anywhere]">{product.story}</p>
+                </details>
               </div>
             </div>
           )}

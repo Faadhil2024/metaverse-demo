@@ -168,3 +168,30 @@ test("legacy target preparation explains unsupported browsers before requesting 
   await expect(page.getByRole("alert").filter({ hasText: "Safari 16.4 or newer" })).toBeVisible();
   await expect(page.locator("iframe")).toHaveCount(0);
 });
+
+test("desktop inspection and mobile reading never request the camera", async ({ page }) => {
+  await page.addInitScript(() => {
+    const view = window as TestWindow;
+    view.scanRequests = 0;
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
+      getUserMedia: () => {
+        view.scanRequests = (view.scanRequests ?? 0) + 1;
+        return Promise.reject(new Error("Unexpected camera request"));
+      },
+    } });
+  });
+  await page.setViewportSize({ width: 1366, height: 800 });
+  await page.goto(`${origin}/scan/${scanId}?start=1`);
+  await expect(page.getByRole("region", { name: "Continue on your phone" })).toBeVisible();
+  await page.getByRole("button", { name: "Enlarge artwork" }).click();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(page.getByRole("button", { name: "Fit to screen" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("button", { name: "Start Scanning" })).toBeVisible();
+  await page.getByText("Read story without camera").click();
+  await expect(page.locator("details[open] > p")).toBeVisible();
+  expect(await page.evaluate(() => (window as TestWindow).scanRequests)).toBe(0);
+  await expect(page.locator("iframe")).toHaveCount(0);
+});
