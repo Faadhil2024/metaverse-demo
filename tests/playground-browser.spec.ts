@@ -24,8 +24,16 @@ test("seeded customer hall renders, walks, inspects, buys only a toast, and hide
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${origin}/explore`);
-  await expect(page.getByRole("heading", { name: "Just added" })).toBeVisible();
-  await page.locator(`a[href='/playground/${demoId}']`).click();
+
+await expect(
+  page.getByRole("heading", { name: "Explore exhibitions" })
+).toBeVisible();
+
+await page.locator(`a[href='/playground/${demoId}']`).click();
+
+await page.getByRole("button", {
+  name: "Free walk",
+}).click();
   await expect(page.locator("canvas")).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1800);
   await expect(page.locator("[data-playground-info]")).toHaveCount(0);
@@ -146,6 +154,9 @@ test("seller UI with mocked API/AI/compiler creates three slots, uploads large a
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("button", { name: "Unpublish", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "View live" }).click();
+  await page.getByRole("button", {
+  name: "Free walk",
+}).click();
   await expect(page.locator("canvas")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("A large landscape", { exact: true })).toBeVisible({ timeout: 30_000 });
   await page.locator("canvas").click({ position: { x: 20, y: 20 } });
@@ -178,6 +189,9 @@ test("touch controls walk and a tap inspects a nearby canvas without mouse movem
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${origin}/playground/${demoId}`);
+    await page.getByRole("button", {
+  name: "Free walk",
+}).click();
     await expect(page.locator("canvas")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1200);
     const button = await page.getByRole("button", { name: "Walk forward" }).boundingBox();
@@ -193,7 +207,112 @@ test("touch controls walk and a tap inspects a nearby canvas without mouse movem
     await expect(page.locator("[data-playground-info]").getByRole("heading")).toHaveText("The everyday carry");
     await expect(page.locator("[data-playground-info]").getByRole("link", { name: "Scan The everyday carry in AR" })).toHaveAttribute("href", `/scan/p-${demoId}-1`);
     expect(errors).toEqual([]);
-  } finally {
+    } finally {
     await context.close();
   }
 });
+
+test("curved gallery navigates artworks and preserves AR access", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+
+  page.on("pageerror", (error) => {
+    errors.push(error.message);
+  });
+
+  await page.goto(`${origin}/playground/${demoId}`);
+
+  await expect(page.locator("canvas")).toBeVisible({
+    timeout: 30_000,
+  });
+
+  await expect(
+    page.getByRole("heading", {
+      name: "Earthen vessel",
+    })
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole("button", {
+      name: "Previous artwork",
+    })
+  ).toBeDisabled();
+
+  await expect(
+    page.getByRole("link", {
+      name: "Explore artwork",
+    })
+  ).toHaveAttribute(
+    "href",
+    `/playground/${demoId}/product/0`
+  );
+
+  await page.getByRole("button", {
+    name: "Next artwork",
+  }).click();
+
+  await expect(
+    page.getByRole("heading", {
+      name: "The everyday carry",
+    })
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole("link", {
+      name: "Experience in AR",
+    })
+  ).toHaveAttribute(
+    "href",
+    `/scan/p-${demoId}-1`
+  );
+
+  await page.getByRole("button", {
+    name: "Next artwork",
+  }).click();
+
+  await expect(
+    page.getByRole("heading", {
+      name: "Evening glow",
+    })
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole("button", {
+      name: "Next artwork",
+    })
+  ).toBeDisabled();
+
+  await page.getByRole("region", {
+    name: "Interactive exhibition gallery",
+  }).press("ArrowLeft");
+
+  await expect(
+    page.getByRole("heading", {
+      name: "The everyday carry",
+    })
+  ).toBeVisible();
+
+  await page.getByRole("button", {
+    name: "Free walk",
+  }).click();
+
+  await expect(
+    page.getByRole("button", {
+      name: "Gallery view",
+    })
+  ).toBeVisible();
+
+  await page.getByRole("button", {
+    name: "Gallery view",
+  }).click();
+
+  await expect(
+    page.getByRole("heading", {
+      name: "Earthen vessel",
+    })
+  ).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+

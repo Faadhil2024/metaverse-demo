@@ -1,110 +1,370 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import { preparePlaygroundScanPublication } from "@/lib/scan-publish-client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
+
+import {
+  ArrowLeft,
+  ArrowUpRight,
+} from "@phosphor-icons/react/dist/ssr";
+
 import { useSession } from "@/lib/auth";
-import { isFilledSlot, type Playground, type PlaygroundSlot } from "@/lib/playground-types";
+
+import {
+  isFilledSlot,
+  type Playground,
+  type PlaygroundSlot,
+} from "@/lib/playground-types";
+
 import { useToast } from "@/components/ui/ToastProvider";
 import SlotDrawer from "./SlotDrawer";
 import InfoPanel from "./InfoPanel";
 import { playgroundScanId } from "@/lib/scan-types";
 
-const PlaygroundHall = dynamic(() => import("./PlaygroundHall"), {
-  ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center text-sm text-[var(--text-muted)]">Opening the hall...</div>,
-});
+const PlaygroundHall = dynamic(
+  () => import("./PlaygroundHall"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full items-center justify-center text-sm text-[var(--text-muted)]">
+        Opening the hall...
+      </div>
+    ),
+  }
+);
 
-type Props = { id: string; ownerMode?: boolean };
+const VisitorGallery = dynamic(
+  () => import("./VisitorGallery"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full items-center justify-center bg-[#20201E] text-[#F5F1E8]">
+        Opening the exhibition...
+      </div>
+    ),
+  }
+);
 
-export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
+type Props = {
+  id: string;
+  ownerMode?: boolean;
+};
+
+export default function PlaygroundExperience({
+  id,
+  ownerMode = false,
+}: Props) {
   const user = useSession();
   const { showToast } = useToast();
-  const [playground, setPlayground] = useState<Playground | null>(null);
+
+  const [playground, setPlayground] =
+    useState<Playground | null>(null);
+
   const [error, setError] = useState("");
-  const [selected, setSelected] = useState<0 | 1 | 2 | null>(null);
-  const [inspected, setInspected] = useState<0 | 1 | 2 | null>(null);
-  const [preview, setPreview] = useState<PlaygroundSlot | null>(null);
+
+  const [selected, setSelected] =
+    useState<0 | 1 | 2 | null>(null);
+
+  const [inspected, setInspected] =
+    useState<0 | 1 | 2 | null>(null);
+
+  const [preview, setPreview] =
+    useState<PlaygroundSlot | null>(null);
+
   const [saving, setSaving] = useState(false);
   const [preparingAR, setPreparingAR] = useState("");
-  const publishing = useRef<AbortController | null>(null);
   const [moved, setMoved] = useState(false);
-  useEffect(() => () => publishing.current?.abort(), []);
-  const email = ownerMode && user?.role === "seller" ? user.email : null;
-  const canEdit = ownerMode && user?.role === "seller" && user.status !== "canceled" && playground?.ownerEmail.toLowerCase() === user.email.toLowerCase();
+  const [freeWalk, setFreeWalk] = useState(false);
+
+  const publishing = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => publishing.current?.abort();
+  }, []);
+
+  const email =
+    ownerMode && user?.role === "seller"
+      ? user.email
+      : null;
+
+  const canEdit =
+    ownerMode &&
+    user?.role === "seller" &&
+    user.status !== "canceled" &&
+    playground?.ownerEmail.toLowerCase() ===
+      user.email.toLowerCase();
 
   useEffect(() => {
     if (ownerMode && !email) return;
+
     const controller = new AbortController();
+
     async function load() {
       try {
-        const query = ownerMode ? `?ownerEmail=${encodeURIComponent(email!)}` : "";
-        const response = await fetch(`/api/playgrounds/${encodeURIComponent(id)}${query}`, { cache: "no-store", signal: controller.signal });
+        const query = ownerMode
+          ? `?ownerEmail=${encodeURIComponent(email!)}`
+          : "";
+
+        const response = await fetch(
+          `/api/playgrounds/${encodeURIComponent(id)}${query}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? "Couldn't open this playground.");
+
+        if (!response.ok) {
+          throw new Error(
+            data.error ?? "Couldn't open this playground."
+          );
+        }
+
         setPlayground(data.playground);
       } catch (failure) {
         if (controller.signal.aborted) return;
-        const message = failure instanceof Error ? failure.message : "Couldn't open this playground.";
+
+        const message =
+          failure instanceof Error
+            ? failure.message
+            : "Couldn't open this playground.";
+
         setError(message);
         showToast("error", message);
       }
     }
+
     void load();
+
     return () => controller.abort();
   }, [id, ownerMode, email, showToast]);
 
-  const closeDrawer = useCallback(() => { setSelected(null); setPreview(null); }, []);
-  const onMove = useCallback(() => setMoved(true), []);
-  const selectSlot = useCallback((index: 0 | 1 | 2) => {
-    if (publishing.current) return;
-    if (canEdit) { setSelected(index); setPreview(null); }
-    else setInspected(index);
-  }, [canEdit]);
+  const closeDrawer = useCallback(() => {
+    setSelected(null);
+    setPreview(null);
+  }, []);
 
-  async function update(patch: Partial<Pick<Playground, "slots" | "published">>, success: string) {
+  const onMove = useCallback(() => {
+    setMoved(true);
+  }, []);
+
+  const selectSlot = useCallback(
+    (index: 0 | 1 | 2) => {
+      if (publishing.current) return;
+
+      if (canEdit) {
+        setSelected(index);
+        setPreview(null);
+      } else {
+        setInspected(index);
+      }
+    },
+    [canEdit]
+  );
+
+  async function update(
+    patch: Partial<Pick<Playground, "slots" | "published">>,
+    success: string
+  ) {
     if (publishing.current) return false;
-    if (!canEdit || !email) { showToast("error", "Only the active seller who owns this playground can edit it."); return false; }
+
+    if (!canEdit || !email) {
+      showToast(
+        "error",
+        "Only the active seller who owns this playground can edit it."
+      );
+
+      return false;
+    }
+
     setSaving(true);
+
     const controller = new AbortController();
+
     publishing.current = controller;
+
     try {
-      const next = playground ? { ...playground, ...patch } : null;
-      const prepared = next?.published ? await preparePlaygroundScanPublication(next, setPreparingAR, controller.signal) : {};
-      const response = await fetch(`/api/playgrounds/${encodeURIComponent(id)}`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ownerEmail: email, ...patch, ...prepared }), signal: controller.signal,
-      });
+      const next = playground
+        ? { ...playground, ...patch }
+        : null;
+
+      const prepared = next?.published
+        ? await preparePlaygroundScanPublication(
+            next,
+            setPreparingAR,
+            controller.signal
+          )
+        : {};
+
+      const response = await fetch(
+        `/api/playgrounds/${encodeURIComponent(id)}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ownerEmail: email,
+            ...patch,
+            ...prepared,
+          }),
+          signal: controller.signal,
+        }
+      );
+
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Couldn't save your playground.");
+
+      if (!response.ok) {
+        throw new Error(
+          data.error ?? "Couldn't save your playground."
+        );
+      }
+
       setPlayground(data.playground);
+
       showToast("success", success);
+
       return true;
     } catch (failure) {
-      if (!controller.signal.aborted) showToast("error", failure instanceof Error ? failure.message : "Couldn't save your playground.");
+      if (!controller.signal.aborted) {
+        showToast(
+          "error",
+          failure instanceof Error
+            ? failure.message
+            : "Couldn't save your playground."
+        );
+      }
+
       return false;
-    } finally { publishing.current = null; setPreparingAR(""); setSaving(false); }
+    } finally {
+      publishing.current = null;
+      setPreparingAR("");
+      setSaving(false);
+    }
   }
 
   async function saveSlot(slot: PlaygroundSlot) {
     if (!playground) return false;
-    const slots: Playground["slots"] = [...playground.slots];
+
+    const slots: Playground["slots"] = [
+      ...playground.slots,
+    ];
+
     slots[slot.index] = slot;
-    const unpublish = playground.published && !slots.some(isFilledSlot);
-    return update({ slots, ...(unpublish ? { published: false } : {}) }, unpublish ? "Display cleared. Your empty playground is now unpublished." : isFilledSlot(slot) ? "Display saved." : "Display cleared.");
+
+    const unpublish =
+      playground.published && !slots.some(isFilledSlot);
+
+    return update(
+      {
+        slots,
+        ...(unpublish ? { published: false } : {}),
+      },
+      unpublish
+        ? "Display cleared. Your empty playground is now unpublished."
+        : isFilledSlot(slot)
+          ? "Display saved."
+          : "Display cleared."
+    );
   }
 
-  if (ownerMode && user === undefined) return <div className="p-12 text-center text-[var(--text-muted)]">Loading your session...</div>;
-  if (ownerMode && (!user || user.role !== "seller")) return <div className="mx-auto max-w-lg px-6 py-24 text-center"><h1 className="font-display text-3xl">Seller access required</h1><p className="mt-3 text-sm text-[var(--text-muted)]">Sign in as an entrepreneur to edit your playground.</p><Link href={user ? "/explore" : "/login"} className="mt-6 inline-block text-[var(--accent)]">{user ? "Explore playgrounds" : "Sign in"}</Link></div>;
-  if (error) return <div className="mx-auto max-w-lg px-6 py-24 text-center"><h1 className="font-display text-3xl">Playground unavailable</h1><p className="mt-3 text-sm text-[var(--text-muted)]">{error}</p><Link href={ownerMode ? "/dashboard" : "/explore"} className="mt-6 inline-block text-[var(--accent)]">Go back</Link></div>;
-  if (!playground) return <div className="p-12 text-center text-[var(--text-muted)]">Loading playground...</div>;
+  if (ownerMode && user === undefined) {
+    return (
+      <div className="p-12 text-center text-[var(--text-muted)]">
+        Loading your session...
+      </div>
+    );
+  }
 
-  const slots: Playground["slots"] = [...playground.slots];
-  if (preview) slots[preview.index] = preview;
+  if (ownerMode && (!user || user.role !== "seller")) {
+    return (
+      <div className="mx-auto max-w-lg px-6 py-24 text-center">
+
+        <h1 className="font-display text-3xl">
+          Seller access required
+        </h1>
+
+        <p className="mt-3 text-sm text-[var(--text-muted)]">
+          Sign in as an entrepreneur to edit your playground.
+        </p>
+
+        <Link
+          href={user ? "/explore" : "/login"}
+          className="mt-6 inline-block text-[var(--accent)]"
+        >
+          {user ? "Explore playgrounds" : "Sign in"}
+        </Link>
+
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-lg px-6 py-24 text-center">
+
+        <h1 className="font-display text-3xl">
+          Playground unavailable
+        </h1>
+
+        <p className="mt-3 text-sm text-[var(--text-muted)]">
+          {error}
+        </p>
+
+        <Link
+          href={ownerMode ? "/dashboard" : "/explore"}
+          className="mt-6 inline-block text-[var(--accent)]"
+        >
+          Go back
+        </Link>
+
+      </div>
+    );
+  }
+
+  if (!playground) {
+    return (
+      <div className="p-12 text-center text-[var(--text-muted)]">
+        Loading playground...
+      </div>
+    );
+  }
+
+  const slots: Playground["slots"] = [
+    ...playground.slots,
+  ];
+
+  if (preview) {
+    slots[preview.index] = preview;
+  }
+
   const count = playground.slots.filter(isFilledSlot).length;
 
+  // Visitors enter the curved gallery by default.
+  // Creators continue using the original exhibition editor.
+  if (!ownerMode && !freeWalk) {
     return (
+      <VisitorGallery
+        exhibition={playground}
+        onFreeWalk={() => {
+          setInspected(null);
+          setMoved(false);
+          setFreeWalk(true);
+        }}
+      />
+    );
+  }
+
+  return (
     <section className="relative flex h-dvh flex-col overflow-hidden bg-[#20201E]">
 
       {/* Exhibition toolbar */}
@@ -117,7 +377,9 @@ export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
           <Link
             href={ownerMode ? "/dashboard" : "/explore"}
             aria-label={
-              ownerMode ? "Back to dashboard" : "Back to Explore"
+              ownerMode
+                ? "Back to dashboard"
+                : "Back to Explore"
             }
             className="flex h-10 w-10 shrink-0 items-center justify-center transition-colors hover:bg-[#E9E1D4] focus-visible:outline-2 focus-visible:outline-offset-4"
           >
@@ -150,7 +412,9 @@ export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
                     : "font-medium text-[#655D54]"
                 }
               >
-                {playground.published ? "Published" : "Draft"}
+                {playground.published
+                  ? "Published"
+                  : "Draft"}
               </p>
 
               <p className="text-[#655D54]">
@@ -165,7 +429,10 @@ export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
                 className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 View live
-                <ArrowUpRight size={15} aria-hidden="true" />
+                <ArrowUpRight
+                  size={15}
+                  aria-hidden="true"
+                />
               </Link>
             )}
 
@@ -195,9 +462,24 @@ export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
 
           </div>
         ) : (
-          <p className="text-sm text-[#655D54]">
-            By {playground.ownerName}
-          </p>
+          <div className="flex items-center gap-4">
+
+            <p className="text-sm text-[#655D54]">
+              By {playground.ownerName}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                setInspected(null);
+                setFreeWalk(false);
+              }}
+              className="whitespace-nowrap text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Gallery view
+            </button>
+
+          </div>
         )}
 
       </header>
@@ -213,7 +495,6 @@ export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
         </div>
       )}
 
-      {/* AR preparation feedback */}
       {preparingAR && (
         <p
           role="status"
@@ -223,7 +504,7 @@ export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
         </p>
       )}
 
-      {/* Existing 3D exhibition */}
+      {/* Original walkable exhibition */}
       <div className="relative min-h-0 flex-1">
 
         <PlaygroundHall
@@ -271,6 +552,7 @@ export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
               ? "Select a canvas or press E nearby to edit."
               : "Move closer to an artwork to explore its story."}
           </p>
+
         </div>
 
       </div>
@@ -299,7 +581,8 @@ export default function PlaygroundExperience({ id, ownerMode = false }: Props) {
                 className="min-w-0 border border-[#C5B9AB] px-3 py-3 text-left text-sm transition-colors hover:bg-[#E9E1D4] focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
               >
                 <span className="block truncate font-medium">
-                  Display {slot.index + 1}: {slot.title || "Empty"}
+                  Display {slot.index + 1}:{" "}
+                  {slot.title || "Empty"}
                 </span>
               </button>
             ))}
