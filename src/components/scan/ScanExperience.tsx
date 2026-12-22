@@ -46,7 +46,13 @@ function useScanProduct(scanId: string) {
   return { product, error, retry: () => setAttempt((value) => value + 1) };
 }
 
-export default function ScanExperience({ scanId }: { scanId: string }) {
+export default function ScanExperience({
+  scanId,
+  autoStart = false,
+}: {
+  scanId: string;
+  autoStart?: boolean;
+}) {
   const { product, error: loadError, retry } = useScanProduct(scanId);
   const { showToast } = useToast();
   const [state, setState] = useState<ScanState>("landing");
@@ -55,6 +61,7 @@ export default function ScanExperience({ scanId }: { scanId: string }) {
   const [sellerOpen, setSellerOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const session = useRef<Session | null>(null);
+  const autoStarted = useRef(false);
 
   const dispose = useCallback(() => {
     const current = session.current;
@@ -82,7 +89,7 @@ export default function ScanExperience({ scanId }: { scanId: string }) {
     };
   }, [dispose, scanId]);
 
-  async function start() {
+  const start = useCallback(async () => {
     if (!product || !container.current || session.current) return;
     setError("");
     setProgress(null);
@@ -135,7 +142,21 @@ export default function ScanExperience({ scanId }: { scanId: string }) {
     } catch (failure) {
       fail(failure instanceof Error ? failure.message : "Couldn't start the camera. Check camera permissions and try again.");
     }
+}, [product, dispose, showToast]);  
+
+useEffect(() => {
+  if (
+    !autoStart ||
+    !product ||
+    autoStarted.current ||
+    state !== "landing"
+  ) {
+    return;
   }
+
+  autoStarted.current = true;
+  void start();
+}, [autoStart, product, state, start]);
 
   function cancel() {
     dispose();
@@ -178,25 +199,111 @@ export default function ScanExperience({ scanId }: { scanId: string }) {
   );
 }
 
-export function ScanProductDetails({ scanId, playgroundId }: { scanId: string; playgroundId: string }) {
+export function ScanProductDetails({
+  scanId,
+  playgroundId,
+}: {
+  scanId: string;
+  playgroundId: string;
+}) {
   const { product, error, retry } = useScanProduct(scanId);
   const { showToast } = useToast();
+
   return (
-    <main className="mx-auto max-w-5xl px-6 py-12">
-      <Link href={`/playground/${playgroundId}`} className="mb-8 inline-flex items-center gap-2 text-sm text-[var(--text-muted)]"><ArrowLeft size={16} aria-hidden="true" />Visit hall</Link>
-      {error ? <div role="alert"><p className="mb-4">{error}</p><button type="button" onClick={retry} className={buttonClass}>Try again</button></div> : !product ? <p role="status">Loading product...</p> : (
-        <div className="grid items-start gap-8 md:grid-cols-2">
-          <Image src={product.image.dataUrl} alt={product.title} width={product.image.width} height={product.image.height} unoptimized className="w-full rounded-2xl object-contain" />
-          <div>
-            <h1 className="break-words font-display text-4xl">{product.title}</h1>
-            <p className="mt-3 text-2xl">{scanPrice(product.price)}</p>
-            <p className="mt-4 text-sm text-[var(--text-muted)]">By {product.seller.name}</p>
-            <p className="mt-6 whitespace-pre-wrap break-words text-[15px] leading-7 text-[var(--text-muted)]">{product.story}</p>
-            <button type="button" onClick={() => showToast("success", "Checkout isn't enabled in this demo")} className={`${buttonClass} mt-6`}>Buy</button>
-            <ProductQR scanId={scanId} title={product.title} />
+    <section className="min-h-[80svh] bg-[#F5F1E8] px-6 py-10 text-[#20201E] sm:px-8 lg:px-16 lg:py-16 2xl:px-20">
+
+      <Link
+        href={`/playground/${playgroundId}`}
+        className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-[#655D54] transition-colors hover:text-[#20201E] focus-visible:outline-2 focus-visible:outline-offset-4"
+      >
+        <ArrowLeft size={18} aria-hidden="true" />
+        Back to exhibition
+      </Link>
+
+      {error ? (
+        <div role="alert">
+          <p className="mb-4">{error}</p>
+
+          <button
+            type="button"
+            onClick={retry}
+            className="rounded-md bg-[#20201E] px-5 py-3 text-sm font-medium text-[#F5F1E8] focus-visible:outline-2 focus-visible:outline-offset-4"
+          >
+            Try again
+          </button>
+        </div>
+      ) : !product ? (
+        <p role="status">Loading artwork...</p>
+      ) : (
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-16">
+
+          <div className="min-w-0">
+
+            <Image
+              src={product.image.dataUrl}
+              alt={product.title}
+              width={product.image.width}
+              height={product.image.height}
+              unoptimized
+              className="block h-auto w-full"
+            />
+
+          </div>
+
+          <div className="min-w-0 lg:pt-6">
+
+            <h1 className="font-display break-words text-4xl font-normal leading-tight tracking-tight sm:text-5xl xl:text-6xl">
+              {product.title}
+            </h1>
+
+            <p className="mt-4 text-base font-medium text-[#655D54]">
+              By {product.seller.name}
+            </p>
+
+            <div className="mt-8">
+              <h2 className="text-lg font-medium">
+                About this piece
+              </h2>
+
+              <p className="mt-3 whitespace-pre-wrap break-words text-base leading-relaxed text-[#655D54] lg:text-lg">
+                {product.story}
+              </p>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center gap-5">
+
+              <p className="font-display text-3xl tabular-nums">
+                {scanPrice(product.price)}
+              </p>
+
+              <button
+                type="button"
+                onClick={() =>
+                  showToast(
+                    "error",
+                    "Checkout isn't enabled in this demo"
+                  )
+                }
+                className="rounded-md bg-[#20201E] px-8 py-3.5 text-sm font-medium text-[#F5F1E8] transition-colors hover:bg-[#44403A] focus-visible:outline-2 focus-visible:outline-offset-4"
+              >
+                Buy
+              </button>
+
+            </div>
+
+            <p className="mt-3 text-sm text-[#655D54]">
+              Checkout is not yet available for exhibition pieces.
+            </p>
+
+            <ProductQR
+              scanId={scanId}
+              title={product.title}
+              appearance="editorial"
+            />
+
           </div>
         </div>
       )}
-    </main>
+    </section>
   );
 }
