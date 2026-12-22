@@ -106,7 +106,24 @@ void test("playground persistence and API validation in isolated local storage",
       await assert.rejects(validateSlots([{ index: 0 }, { index: 1 }]), /exactly three/);
       await assert.rejects(validateSlots([{ index: 0 }, { index: 1 }, { index: 1 }]), /indices/);
       await assert.rejects(readPlaygroundBody(new Request("http://localhost/api/playgrounds", { method: "POST", body: "{" })), /Invalid JSON/);
-      await assert.rejects(readPlaygroundBody(new Request("http://localhost/api/playgrounds", { method: "POST", body: "a".repeat(MAX_IMAGE_BYTES * 4) })), /too large/);
+      await assert.rejects(readPlaygroundBody(new Request("http://localhost/api/playgrounds", { method: "POST", body: "a".repeat(MAX_IMAGE_BYTES * 7) })), /too large/);
+    });
+    await t.test("expand without changing existing QR targets or losing displays to stale saves", async () => {
+      const hall = await createPlayground({ ownerEmail, name: "Expanded hall" });
+      await updatePlayground(hall.id, { ownerEmail, slots: seed.slots, published: true, scanTargets });
+      const extra = seed.slots.map((slot) => ({ ...slot, index: slot.index + 3 }));
+      await updatePlayground(hall.id, {
+        ownerEmail, slots: [...seed.slots, ...extra],
+        scanTargets: { 3: scanTargets[0], 4: scanTargets[1], 5: scanTargets[2] },
+      });
+      const live = await getPlayground(hall.id);
+      assert.equal(live.slots.length, 6);
+      assert.equal(live.slots[5].title, seed.slots[2].title);
+      for (const index of [0, 5]) {
+        assert.deepEqual(await readRecord(`scan:${playgroundScanId(hall.id, index)}:target`), scanTargets[index % 3]);
+      }
+      await assert.rejects(updatePlayground(hall.id, { ownerEmail, slots: seed.slots }), /Reload/);
+      await assert.rejects(validateSlots([...live.slots, { index: 6 }]), /exactly/);
     });
     await t.test("canceled sellers keep read-only access but cannot mutate", async () => {
       await writeCollection("accounts", [{ name: "Demo Seller", email: ownerEmail, role: "seller", status: "canceled" }]);

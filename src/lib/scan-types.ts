@@ -22,16 +22,16 @@ export type ScanProduct = {
 };
 
 export type ParsedScanId =
-  | { kind: "playground"; id: string; index: 0 | 1 | 2 }
+  | { kind: "playground"; id: string; index: number }
   | { kind: "showcase"; id: string };
 
 const UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
-const playgroundPattern = new RegExp(`^p-(${UUID_PATTERN})-([012])$`);
+const playgroundPattern = new RegExp(`^p-(${UUID_PATTERN})-([0-5])$`);
 const showcasePattern = new RegExp(`^s-(${UUID_PATTERN})$`);
 
 export function parseScanId(value: string): ParsedScanId | null {
   const playground = playgroundPattern.exec(value);
-  if (playground && playground[0] === value) return { kind: "playground", id: playground[1], index: Number(playground[2]) as 0 | 1 | 2 };
+  if (playground && playground[0] === value) return { kind: "playground", id: playground[1], index: Number(playground[2]) };
   const showcase = showcasePattern.exec(value);
   return showcase && showcase[0] === value ? { kind: "showcase", id: showcase[1] } : null;
 }

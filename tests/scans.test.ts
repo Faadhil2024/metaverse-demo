@@ -32,7 +32,10 @@ type MindFixture = {
 void test("scan IDs are strict and client-safe", () => {
   assert.deepEqual(parseScanId(playgroundScanId(id, 2)), { kind: "playground", id, index: 2 });
   assert.deepEqual(parseScanId(showcaseScanId(id)), { kind: "showcase", id });
-  for (const value of [`p-${id}-3`, `p-${id}-00`, `p-${id}-0/target`, `s-${id}/../accounts`, "s-nope", `s-${id}\n`]) assert.equal(parseScanId(value), null);
+  for (let index = 0; index < 6; index++) {
+    assert.deepEqual(parseScanId(playgroundScanId(id, index)), { kind: "playground", id, index });
+  }
+  for (const value of [`p-${id}-6`, `p-${id}-00`, `p-${id}-0/target`, `s-${id}/../accounts`, "s-nope", `s-${id}\n`]) assert.equal(parseScanId(value), null);
   assert.throws(() => playgroundScanId(id, -1));
   assert.notEqual(scanImageHash(image.dataUrl), scanImageHash(image.dataUrl + " "));
 });

@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { MAX_IMAGE_BYTES, MAX_IMAGE_EDGE } from "@/lib/playground-types";
+import { MAX_DISPLAYS, MAX_IMAGE_BYTES, MAX_IMAGE_EDGE } from "@/lib/playground-types";
 import type { Playground, PlaygroundImage, PlaygroundSlot } from "@/lib/playground-types";
 
 export class PlaygroundError extends Error {
@@ -37,7 +37,7 @@ export function textValue(value: unknown, label: string, maximum: number, requir
 }
 
 export async function readPlaygroundBody(request: Request): Promise<Record<string, unknown>> {
-  const maximum = 3 * MAX_IMAGE_BYTES + 32 * 1024;
+  const maximum = MAX_DISPLAYS * MAX_IMAGE_BYTES + 32 * 1024;
   if (Number(request.headers.get("content-length")) > maximum) {
     throw new PlaygroundError("Request is too large.", 413);
   }
@@ -98,16 +98,16 @@ async function validateImage(value: unknown): Promise<PlaygroundImage> {
 }
 
 export async function validateSlots(value: unknown): Promise<Playground["slots"]> {
-  if (!Array.isArray(value) || value.length !== 3) throw new PlaygroundError("Provide exactly three slots.");
+  if (!Array.isArray(value) || (value.length !== 3 && value.length !== MAX_DISPLAYS)) throw new PlaygroundError("Provide exactly three or six slots.");
   const slots: PlaygroundSlot[] = [];
-  for (let index = 0; index < 3; index++) {
+  for (let index = 0; index < value.length; index++) {
     const slot = objectValue(value[index]);
-    if (slot.index !== index) throw new PlaygroundError("Slots must have indices 0, 1 and 2, in order.");
+    if (slot.index !== index) throw new PlaygroundError("Slots must have consecutive indices starting at zero.");
     if (Object.keys(slot).some((key) => !["index", "image", "title", "price", "story"].includes(key))) {
       throw new PlaygroundError("Unknown slot field.");
     }
     if (Object.keys(slot).length === 1) {
-      slots.push({ index: index as 0 | 1 | 2 });
+      slots.push({ index });
       continue;
     }
     const title = textValue(slot.title, "Product title", 60);
@@ -116,7 +116,7 @@ export async function validateSlots(value: unknown): Promise<Playground["slots"]
       typeof slot.price !== "string" || !/^\d+(?:\.\d+)?$/.test(slot.price) ||
       !Number.isFinite(Number(slot.price))
     ) throw new PlaygroundError("Price must be a nonnegative decimal string, such as 0 or 24.99.");
-    slots.push({ index: index as 0 | 1 | 2, title, story, price: slot.price, image: await validateImage(slot.image) });
+    slots.push({ index, title, story, price: slot.price, image: await validateImage(slot.image) });
   }
   return slots as Playground["slots"];
 }

@@ -143,7 +143,7 @@ export default function FeaturedExhibition() {
 
           <div
             className={`grid gap-8 sm:gap-5 ${
-              slots.length === 3
+              slots.length >= 3
                 ? "sm:grid-cols-2 lg:grid-cols-3"
                 : slots.length === 2
                   ? "sm:grid-cols-2"

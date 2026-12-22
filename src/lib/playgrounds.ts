@@ -13,7 +13,7 @@ import { deleteScanTarget, getStoredScanTarget, storeScanTarget } from "@/lib/sc
 export type { Playground, PlaygroundSlot } from "@/lib/playground-types";
 
 type StoredSlot = Omit<PlaygroundSlot, "image"> & { hasImage?: boolean };
-type StoredPlayground = Omit<Playground, "slots"> & { slots: [StoredSlot, StoredSlot, StoredSlot] };
+type StoredPlayground = Omit<Playground, "slots"> & { slots: StoredSlot[] };
 
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -119,7 +119,6 @@ export async function updatePlayground(id: string, input: Record<string, unknown
   if (input.published !== undefined && typeof input.published !== "boolean") throw new PlaygroundError("Published must be a boolean.");
   const slots = input.slots === undefined ? undefined : await validateSlots(input.slots);
   const suppliedTargets = input.scanTargets === undefined ? {} : objectValue(input.scanTargets);
-  if (Object.keys(suppliedTargets).some((key) => !["0", "1", "2"].includes(key))) throw new ScanError("Scan targets must use slot keys 0, 1 and 2.");
   return exclusive(async () => {
     const rows = await readMetadata();
     const index = rows.findIndex((item) => item.id === id);
@@ -128,6 +127,9 @@ export async function updatePlayground(id: string, input: Record<string, unknown
       throw new PlaygroundError("Only the playground owner can make changes.", 403);
     }
     const previous = await hydrate(rows[index]);
+    if (slots && slots.length < previous.slots.length) {
+      throw new PlaygroundError("Displays changed. Reload the exhibition before saving.", 409);
+    }
     const updated: Playground = {
       ...previous,
       ...(name !== undefined ? { name } : {}),
@@ -135,6 +137,9 @@ export async function updatePlayground(id: string, input: Record<string, unknown
       ...(slots !== undefined ? { slots } : {}),
       ...(typeof input.published === "boolean" ? { published: input.published } : {}),
     };
+    if (Object.keys(suppliedTargets).some((key) => !updated.slots.some((slot) => String(slot.index) === key))) {
+      throw new ScanError("Scan targets must use existing slot keys.");
+    }
     if (!updated.slots.some(isFilledSlot)) {
       if (input.published === true) throw new PlaygroundError("Add at least one complete product before publishing.");
       updated.published = false;
@@ -164,7 +169,7 @@ export async function updatePlayground(id: string, input: Record<string, unknown
     await writeRecord("playgrounds", rows);
     if (slots) {
       for (const slot of slots) {
-        if (!slot.image && previous.slots[slot.index].image) {
+        if (!slot.image && previous.slots[slot.index]?.image) {
           await deleteRecord(imageKey(id, slot.index));
           await deleteScanTarget(playgroundScanId(id, slot.index));
         }
@@ -174,7 +179,7 @@ export async function updatePlayground(id: string, input: Record<string, unknown
   });
 }
 
-export async function repairPlaygroundScanTarget(id: string, slotIndex: 0 | 1 | 2, ownerEmail: unknown, value: unknown): Promise<void> {
+export async function repairPlaygroundScanTarget(id: string, slotIndex: number, ownerEmail: unknown, value: unknown): Promise<void> {
   const owner = await requirePlaygroundOwner(ownerEmail);
   await exclusive(async () => {
     const stored = (await readMetadata()).find((item) => item.id === id);

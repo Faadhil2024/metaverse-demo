@@ -16,7 +16,7 @@ export async function prepareScanImage(dataUrl: string): Promise<PlaygroundImage
 
 export async function preparePlaygroundScanPublication(playground: Playground, onProgress: (message: string) => void, signal?: AbortSignal) {
   const slots: Playground["slots"] = [...playground.slots];
-  const scanTargets: Partial<Record<0 | 1 | 2, CompiledScanTarget>> = {};
+  const scanTargets: Partial<Record<number, CompiledScanTarget>> = {};
   for (const slot of slots) {
     if (!isFilledSlot(slot)) continue;
     signal?.throwIfAborted();
@@ -29,8 +29,8 @@ export async function preparePlaygroundScanPublication(playground: Playground, o
         if (product.targetUrl && product.image.dataUrl === image.dataUrl) continue;
       } else if (response.status !== 404) throw new Error("Couldn't check the current AR target. Please try publishing again.");
     }
-    onProgress(`Preparing AR canvas ${slot.index + 1} of 3...`);
-    scanTargets[slot.index] = await compileScanTarget(image, (progress) => onProgress(`Preparing AR canvas ${slot.index + 1} of 3 · ${Math.round(progress)}%`), signal);
+    onProgress(`Preparing AR canvas ${slot.index + 1} of ${slots.length}...`);
+    scanTargets[slot.index] = await compileScanTarget(image, (progress) => onProgress(`Preparing AR canvas ${slot.index + 1} of ${slots.length} · ${Math.round(progress)}%`), signal);
   }
   signal?.throwIfAborted();
   return { slots, scanTargets };

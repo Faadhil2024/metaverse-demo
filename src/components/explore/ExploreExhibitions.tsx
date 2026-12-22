@@ -185,7 +185,7 @@ export default async function ExploreExhibitions({
 
               <div
                 className={`grid min-w-0 gap-5 ${
-                  slots.length === 3
+                  slots.length >= 3
                     ? "sm:grid-cols-3"
                     : slots.length === 2
                       ? "sm:grid-cols-2"

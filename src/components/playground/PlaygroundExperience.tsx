@@ -19,6 +19,7 @@ import {
 import { useSession } from "@/lib/auth";
 
 import {
+  MAX_DISPLAYS,
   isFilledSlot,
   type Playground,
   type PlaygroundSlot,
@@ -70,11 +71,12 @@ export default function PlaygroundExperience({
 
   const [error, setError] = useState("");
 
+  const [wall, setWall] = useState(0);
   const [selected, setSelected] =
-    useState<0 | 1 | 2 | null>(null);
+    useState<number | null>(null);
 
   const [inspected, setInspected] =
-    useState<0 | 1 | 2 | null>(null);
+    useState<number | null>(null);
 
   const [preview, setPreview] =
     useState<PlaygroundSlot | null>(null);
@@ -157,7 +159,7 @@ export default function PlaygroundExperience({
   }, []);
 
   const selectSlot = useCallback(
-    (index: 0 | 1 | 2) => {
+    (index: number) => {
       if (publishing.current) return;
 
       if (canEdit) {
@@ -258,6 +260,9 @@ export default function PlaygroundExperience({
       ...playground.slots,
     ];
 
+    while (slots.length <= slot.index || slots.length % 3 !== 0) {
+      slots.push({ index: slots.length });
+    }
     slots[slot.index] = slot;
 
     const unpublish =
@@ -342,6 +347,7 @@ export default function PlaygroundExperience({
     ...playground.slots,
   ];
 
+  while (slots.length < MAX_DISPLAYS) slots.push({ index: slots.length });
   if (preview) {
     slots[preview.index] = preview;
   }
@@ -408,7 +414,7 @@ export default function PlaygroundExperience({
               </p>
 
               <p className="text-[#655D54]">
-                {count}/{playground.slots.length} displays
+                {count}/{MAX_DISPLAYS} displays
               </p>
 
             </div>
@@ -479,6 +485,8 @@ export default function PlaygroundExperience({
       <div className="relative min-h-0 flex-1">
 
         <PlaygroundHall
+          key={wall}
+          wall={wall}
           slots={slots}
           ownerMode={Boolean(canEdit)}
           blocked={selected !== null || saving}
@@ -534,13 +542,27 @@ export default function PlaygroundExperience({
           inert={selected !== null}
           className="shrink-0 bg-[#F5F1E8] px-4 py-4 text-[#20201E] sm:px-6 lg:px-8"
         >
-          <p className="mb-3 text-sm font-medium">
-            Exhibition displays
-          </p>
+          <div className="mb-2 flex gap-5" role="group" aria-label="Exhibition displays">
+            {["Displays 1–3", "Displays 4–6"].map((label, index) => (
+              <button
+                type="button"
+                key={label}
+                disabled={saving}
+                aria-pressed={wall === index}
+                onClick={() => {
+                  setInspected(null);
+                  setWall(index);
+                }}
+                className="py-2 text-sm font-medium underline-offset-4 aria-pressed:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-4">
 
-            {playground.slots.map((slot) => (
+            {slots.slice(wall * 3, wall * 3 + 3).map((slot) => (
               <button
                 key={slot.index}
                 type="button"
@@ -565,7 +587,7 @@ export default function PlaygroundExperience({
       {selected !== null && canEdit && (
         <SlotDrawer
           key={selected}
-          slot={playground.slots[selected]}
+          slot={playground.slots[selected] ?? { index: selected }}
           lastFilled={
             count === 1 &&
             isFilledSlot(playground.slots[selected])

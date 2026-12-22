@@ -9,8 +9,9 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { isFilledSlot, type Playground, type PlaygroundSlot } from "@/lib/playground-types";
 import { clampPosition, fitImage, FRAME_X, FRAME_Y, FRAME_Z, NEAR, withinInspectionRange } from "@/lib/playground-geometry";
 
-type Index = 0 | 1 | 2;
+type Index = number;
 type Props = {
+  wall: number;
   slots: Playground["slots"];
   ownerMode: boolean;
   blocked: boolean;
@@ -48,7 +49,7 @@ function Frame({ slot, hovered, ownerMode, register }: {
   register: (mesh: Mesh | null) => void;
 }) {
   return (
-    <group position={[FRAME_X[slot.index], FRAME_Y, FRAME_Z]}>
+    <group position={[FRAME_X[slot.index % FRAME_X.length], FRAME_Y, FRAME_Z]}>
       <mesh>
         <boxGeometry args={[2.64, 1.84, 0.14]} />
         <meshStandardMaterial color={hovered ? "#ff6b4a" : "#514451"} metalness={0.55} roughness={0.35} />
@@ -176,7 +177,7 @@ function Room(props: Props & { touchKeys: React.RefObject<Set<string>> }) {
     let nearestDistance = NEAR;
     for (let i = 0; i < 3; i++) {
       const distance = Math.hypot(camera.position.x - FRAME_X[i], camera.position.y - FRAME_Y, camera.position.z - FRAME_Z);
-      if (distance <= nearestDistance) { nearestDistance = distance; nearest.current = i as Index; }
+      if (distance <= nearestDistance) { nearestDistance = distance; nearest.current = props.wall * FRAME_X.length + i; }
     }
     let hit: Index | null = null;
     if (!blocked && overPanel.current && inspected.current !== null) hit = inspected.current;
@@ -189,7 +190,7 @@ function Room(props: Props & { touchKeys: React.RefObject<Set<string>> }) {
     gl.domElement.style.setProperty("cursor", hit !== null && (ownerMode || isFilledSlot(slots[hit])) ? "pointer" : "auto");
     let next: Index | null = null;
     if (!ownerMode && hit !== null && isFilledSlot(slots[hit])) {
-      const distance = Math.hypot(camera.position.x - FRAME_X[hit], camera.position.y - FRAME_Y, camera.position.z - FRAME_Z);
+      const distance = Math.hypot(camera.position.x - FRAME_X[hit % FRAME_X.length], camera.position.y - FRAME_Y, camera.position.z - FRAME_Z);
       if (withinInspectionRange(distance, inspected.current === hit)) next = hit;
     }
     if (next !== inspected.current) { inspected.current = next; callbacks.current.onInspect(next); }
@@ -213,7 +214,7 @@ function Room(props: Props & { touchKeys: React.RefObject<Set<string>> }) {
       <mesh position={[6.4, 2.5, 0.6]}><boxGeometry args={[0.2, 5, 10.5]} /><meshStandardMaterial color="#241f2b" /></mesh>
       <mesh position={[0, 2.5, 5.9]}><boxGeometry args={[13, 5, 0.2]} /><meshStandardMaterial color="#241f2b" /></mesh>
       <mesh position={[0, 0.12, -4.4]}><boxGeometry args={[12.5, 0.035, 0.035]} /><meshBasicMaterial color="#ff6b4a" /></mesh>
-      {slots.map((slot) => <Frame key={slot.index} slot={slot} hovered={hovered === slot.index} ownerMode={ownerMode} register={(mesh) => { frames.current[slot.index] = mesh; }} />)}
+      {slots.slice(props.wall * FRAME_X.length, (props.wall + 1) * FRAME_X.length).map((slot) => <Frame key={slot.index} slot={slot} hovered={hovered === slot.index} ownerMode={ownerMode} register={(mesh) => { frames.current[slot.index] = mesh; }} />)}
     </>
   );
 }

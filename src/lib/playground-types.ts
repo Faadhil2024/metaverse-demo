@@ -1,3 +1,4 @@
+export const MAX_DISPLAYS = 6;
 export const MAX_IMAGE_BYTES = 300 * 1024;
 export const MAX_IMAGE_EDGE = 1600;
 
@@ -8,7 +9,7 @@ export type PlaygroundImage = {
 };
 
 export type PlaygroundSlot = {
-  index: 0 | 1 | 2;
+  index: number;
   image?: PlaygroundImage;
   title?: string;
   price?: string;
@@ -30,12 +31,12 @@ export type Playground = {
   tagline: string;
   published: boolean;
   createdAt: string;
-  slots: [PlaygroundSlot, PlaygroundSlot, PlaygroundSlot];
+  slots: PlaygroundSlot[];
 };
 
-export function isFilledSlot(slot: PlaygroundSlot): slot is FilledPlaygroundSlot {
+export function isFilledSlot(slot: PlaygroundSlot | undefined): slot is FilledPlaygroundSlot {
   return Boolean(
-    slot.image?.dataUrl && slot.title?.trim() && slot.story?.trim() &&
+    slot?.image?.dataUrl && slot.title?.trim() && slot.story?.trim() &&
     typeof slot.price === "string" && /^\d+(?:\.\d+)?$/.test(slot.price) &&
     Number.isFinite(Number(slot.price)),
   );
