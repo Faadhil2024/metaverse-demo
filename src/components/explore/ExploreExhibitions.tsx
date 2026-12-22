@@ -51,7 +51,7 @@ export default async function ExploreExhibitions({
   }
 
   return (
-    <section className="bg-[#F5F1E8] px-6 py-16 text-[#20201E] sm:px-8 lg:px-16 lg:py-24 2xl:px-20">
+    <section className="bg-[#F5F1E8] px-5 py-10 sm:py-16 text-[#20201E] sm:px-8 lg:px-16 lg:py-24 2xl:px-20">
 
       <div className="grid items-end gap-6 lg:grid-cols-[1.3fr_0.7fr] lg:gap-12">
 
@@ -70,9 +70,9 @@ export default async function ExploreExhibitions({
       <form
   action="/explore"
   method="get"
-  className="mt-10 flex flex-col gap-3 sm:flex-row"
+  className="mt-8 grid grid-cols-[minmax(0,1fr)_auto] gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
 >
-  <div className="min-w-0 flex-1">
+  <div className="col-span-full min-w-0 sm:col-auto">
     <label htmlFor="exhibition-search" className="sr-only">
       Search exhibitions
     </label>
@@ -84,7 +84,7 @@ export default async function ExploreExhibitions({
       defaultValue={query}
       placeholder="Search exhibitions, creators or artworks"
       maxLength={120}
-      className="h-12 w-full rounded-md border border-[#CFC5B7] bg-transparent px-4 text-base text-[#20201E] placeholder:text-[#86786B] focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="h-12 w-full rounded-md border border-[#CFC5B7] bg-transparent px-4 text-base text-[#20201E] placeholder:text-[#655D54] focus-visible:outline-2 focus-visible:outline-offset-2"
     />
   </div>
 
@@ -96,7 +96,7 @@ export default async function ExploreExhibitions({
     id="exhibition-sort"
     name="sort"
     defaultValue={sort}
-    className="h-12 rounded-md border border-[#CFC5B7] bg-[#F5F1E8] px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
+    className="h-12 min-w-0 rounded-md border border-[#CFC5B7] bg-[#F5F1E8] px-2 text-base font-medium focus-visible:outline-2 focus-visible:outline-offset-2"
   >
     <option value="recent">Recently added</option>
     <option value="name">Name (A–Z)</option>
@@ -136,13 +136,13 @@ export default async function ExploreExhibitions({
   </p>
 )}
 
-      {exhibitions?.length === 0 && (
-        <p className="mt-12 text-[#655D54]">
-          Published exhibitions will appear here.
+      {exhibitions === null && (
+        <p role="alert" className="mt-10 text-[#8B3528]">
+          Exhibitions could not be loaded. Refresh the page to try again.
         </p>
       )}
 
-      <div className="mt-16 space-y-16 lg:space-y-24">
+      <div className="mt-10 space-y-12 lg:space-y-24">
 
         {exhibitions?.map((exhibition) => {
           const slots = exhibition.slots.filter(isFilledSlot);
@@ -159,7 +159,7 @@ export default async function ExploreExhibitions({
                   {exhibition.name}
                 </h2>
 
-                <p className="mt-3 text-base font-medium">
+                <p className="mt-3 text-base font-medium [overflow-wrap:anywhere]">
                   {exhibition.ownerName}
                 </p>
 
@@ -210,7 +210,7 @@ export default async function ExploreExhibitions({
                       />
 
                       <div className="mt-4 flex items-start justify-between gap-3">
-                        <h3 className="break-words text-base font-medium sm:text-lg">
+                        <h3 className="min-w-0 text-base font-medium [overflow-wrap:anywhere] sm:text-lg">
                           {slot.title}
                         </h3>
 
@@ -227,7 +227,7 @@ export default async function ExploreExhibitions({
                         slot.index
                       )}`}
                       aria-label={`Scan ${slot.title} in AR`}
-                      className="mt-2 inline-block text-sm font-medium text-[#855135] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                      className="inline-flex min-h-11 items-center text-sm font-medium text-[#855135] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
                     >
                       Experience in AR
                     </Link>

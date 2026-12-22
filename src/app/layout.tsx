@@ -1,12 +1,19 @@
-"use client";
-
-import { usePathname } from "next/navigation";
+import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
+import SiteShell from "@/components/SiteShell";
 import "./globals.css";
-import Nav from "@/components/Nav";
-import Footer from "@/components/Footer";
-import SmoothScroll from "@/components/SmoothScroll";
-import ToastProvider from "@/components/ui/ToastProvider";
+
+const title = "Metaverse | Interactive art exhibitions";
+const description = "Explore virtual exhibitions, read the stories behind artworks and scan a piece to experience it in augmented reality.";
+const image = { url: "/step-upload.png", width: 823, height: 805, alt: "A koi painting from the Metaverse gallery" };
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://metaverse-demo-one.vercel.app"),
+  title: { default: title, template: "%s | Metaverse" },
+  description,
+  openGraph: { type: "website", siteName: "Metaverse", title, description, images: [image] },
+  twitter: { card: "summary", title, description, images: [image] },
+};
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -25,22 +32,10 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const isHome = pathname === "/";
-  const isImmersive = /^\/playground\/[^/]+(?:\/edit)?$/.test(pathname) || pathname.startsWith("/scan/") || pathname.startsWith("/ar/");
-
   return (
     <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
-      <body className="flex min-h-screen flex-col">
-        <ToastProvider>
-          {isImmersive ? <main className="h-dvh overflow-hidden">{children}</main> : (
-            <SmoothScroll>
-              {!isHome && <Nav />}
-              <main className="flex-1">{children}</main>
-              <Footer />
-            </SmoothScroll>
-          )}
-        </ToastProvider>
+      <body className="flex min-h-svh flex-col">
+        <SiteShell>{children}</SiteShell>
       </body>
     </html>
   );

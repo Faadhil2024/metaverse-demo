@@ -113,7 +113,7 @@ export default function FeaturedExhibition() {
       {exhibition && (
         <div className="mt-12">
 
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+          <div className="mb-8 flex flex-wrap [overflow-wrap:anywhere] items-end justify-between gap-6">
 
             <div>
               <h3 className="font-display text-3xl sm:text-4xl">
@@ -167,7 +167,7 @@ export default function FeaturedExhibition() {
 
                 <div className="mt-4 flex items-center justify-between gap-3">
 
-                  <h4 className="text-lg font-medium sm:text-xl">
+                  <h4 className="min-w-0 text-lg font-medium [overflow-wrap:anywhere] sm:text-xl">
                     {slot.title}
                   </h4>
 

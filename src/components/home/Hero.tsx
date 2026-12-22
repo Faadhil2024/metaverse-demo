@@ -41,6 +41,7 @@ export default function Hero() {
       <video
         ref={videoRef}
         src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260622_204221_5339e40b-e73d-4ab0-9c65-79c18c66fd50.mp4"
+        poster="/step-upload.png"
         muted
         loop
         playsInline
@@ -51,7 +52,7 @@ export default function Hero() {
 
       <div
         aria-hidden="true"
-        className="absolute inset-0"
+        className="absolute inset-0 bg-black/25 sm:bg-transparent"
         style={{
           background:
             "linear-gradient(90deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.40) 48%, transparent 100%)",
@@ -60,9 +61,9 @@ export default function Hero() {
 
       <Nav transparent />
 
-      <div className="relative z-10 flex min-h-[max(640px,100svh)] w-full flex-col justify-center px-6 pb-16 pt-28 sm:px-8 lg:px-16 2xl:px-20">
+      <div className="relative z-10 flex min-h-svh w-full flex-col justify-center px-5 pb-12 pt-28 sm:px-8 lg:px-16 2xl:px-20">
 
-        <h1 className="font-display max-w-3xl text-5xl font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl 2xl:text-8xl">
+        <h1 className="font-display max-w-3xl text-[clamp(2.5rem,11vw,3rem)] font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl 2xl:text-8xl">
           Art doesn&apos;t end
           <br className="hidden sm:block" />
           {" "}at the frame.
@@ -74,7 +75,7 @@ export default function Hero() {
           pieces to bring home.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-4">
+        <div className="mt-8 flex flex-wrap items-center gap-3 [&_a]:min-h-12 [&_a]:whitespace-nowrap">
 
           <Link
             href="/explore"

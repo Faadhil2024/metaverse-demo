@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Envelope, Question, Buildings, Globe, PaperPlaneTilt, Spinner, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import { useToast } from "@/components/ui/ToastProvider";
 
 const initial = { firstName: "", lastName: "", email: "", inquiry: "", company: "", country: "", message: "" };
@@ -10,6 +9,7 @@ export default function Contact() {
   const { showToast } = useToast();
   const [form, setForm] = useState(initial);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
 
   const set = (key: keyof typeof initial) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -17,6 +17,8 @@ export default function Contact() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
+    setError("");
     setLoading(true);
     try {
       const res = await fetch("/api/contact", {
@@ -26,104 +28,75 @@ export default function Contact() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+      if (data.delivered !== true) {
+        setError("Message not sent. Email delivery is unavailable. Your text is still here to copy.");
+        return;
+      }
       setSent(true);
       showToast("success", "Message sent. We'll be in touch shortly.");
     } catch (err) {
-      showToast("error", err instanceof Error ? err.message : "Couldn't send your message.");
+      setError(err instanceof Error ? err.message : "Couldn't send your message.");
     } finally {
       setLoading(false);
     }
   }
 
-  const field =
-    "rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none";
-  const wrapped = "flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 focus-within:border-[var(--accent)]";
-  const inner = "w-full bg-transparent text-sm placeholder:text-[var(--text-muted)] focus:outline-none";
+  const field = "mt-2 block min-h-12 w-full min-w-0 rounded-md border border-[#9E9384] bg-[#F5F1E8] px-3 py-2 text-base font-normal focus-visible:outline-2 focus-visible:outline-offset-2";
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-20">
-      <div className="grid grid-cols-1 gap-12 md:grid-cols-2">
-        {/* Left: intro */}
-        <div>
-          <span className="text-xs uppercase tracking-wide text-[var(--accent)]">
-            Contact us
-          </span>
-          <h1 className="mt-3 font-display text-4xl">How can we help?</h1>
-          <p className="mt-4 text-[var(--text-muted)]">
-            We work closely with entrepreneurs, makers, and studios bringing
-            their products to life in AR.
-          </p>
-          <p className="mt-4 text-[var(--text-muted)]">
-            From showcase setup to partnership questions, our team is here to
-            help at every stage.
-          </p>
+    <section className="grid min-h-[75svh] content-start gap-9 bg-[#F5F1E8] px-5 py-10 text-[#20201E] sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:gap-16 lg:px-16 lg:py-24 2xl:px-20">
+      <div>
+        <h1 className="font-display text-5xl tracking-tight sm:text-6xl xl:text-7xl">Contact us</h1>
+        <p className="mt-5 max-w-md text-base leading-relaxed text-[#655D54] sm:text-lg">
+          Tell us about an exhibition you are planning, a partnership idea or a problem with the scanner.
+        </p>
+      </div>
+      {sent ? (
+        <div role="status" className="min-w-0">
+          <h2 className="font-display text-3xl [overflow-wrap:anywhere]">Thanks, {form.firstName}.</h2>
+          <p className="mt-3">Your message was sent.</p>
+          <button type="button" onClick={() => { setForm(initial); setSent(false); }}
+            className="mt-4 min-h-11 font-medium underline underline-offset-4 focus-visible:outline-2">
+            Send another message
+          </button>
         </div>
-
-        {/* Right: form */}
-        {sent ? (
-          <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center">
-            <CheckCircle size={40} weight="fill" className="text-[var(--accent)]" />
-            <h2 className="font-display text-2xl">Thanks, {form.firstName}.</h2>
-            <p className="text-sm text-[var(--text-muted)]">Your message is on its way. We usually reply within one business day.</p>
-            <button
-              onClick={() => { setForm(initial); setSent(false); }}
-              className="mt-2 rounded-full border border-[var(--border)] px-4 py-2 text-sm hover:text-[var(--text)]"
-            >
-              Send another message
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-4">
-              <input placeholder="First name *" value={form.firstName} onChange={set("firstName")} className={field} />
-              <input placeholder="Last name *" value={form.lastName} onChange={set("lastName")} className={field} />
-            </div>
-
-            <div className={wrapped}>
-              <Envelope size={16} className="text-[var(--text-muted)]" />
-              <input type="email" placeholder="Email address *" value={form.email} onChange={set("email")} className={inner} />
-            </div>
-
-            <div className={wrapped}>
-              <Question size={16} className="text-[var(--text-muted)]" />
-              <select value={form.inquiry} onChange={set("inquiry")} className={`${inner} ${form.inquiry ? "" : "text-[var(--text-muted)]"}`}>
-                <option value="">Type of inquiry *</option>
+      ) : (
+        <form onSubmit={handleSubmit} aria-busy={loading} className="min-w-0">
+          <fieldset disabled={loading} className="grid min-w-0 grid-cols-1 gap-5 font-medium sm:grid-cols-2">
+            <label>First name
+              <input autoComplete="given-name" required value={form.firstName} onChange={set("firstName")} className={field} />
+            </label>
+            <label>Last name
+              <input autoComplete="family-name" required value={form.lastName} onChange={set("lastName")} className={field} />
+            </label>
+            <label className="sm:col-span-2">Email address
+              <input type="email" autoComplete="email" required value={form.email} onChange={set("email")} className={field} />
+            </label>
+            <label>Type of inquiry
+              <select required value={form.inquiry} onChange={set("inquiry")} className={field}>
+                <option value="">Choose a topic</option>
                 <option>General question</option>
                 <option>Partnership</option>
                 <option>Support</option>
               </select>
-            </div>
-
-            <div className={wrapped}>
-              <Buildings size={16} className="text-[var(--text-muted)]" />
-              <input placeholder="Company name" value={form.company} onChange={set("company")} className={inner} />
-            </div>
-
-            <div className={wrapped}>
-              <Globe size={16} className="text-[var(--text-muted)]" />
-              <select value={form.country} onChange={set("country")} className={`${inner} ${form.country ? "" : "text-[var(--text-muted)]"}`}>
-                <option value="">Country *</option>
-                <option>Malaysia</option>
-                <option>Singapore</option>
-                <option>United States</option>
-                <option>Other</option>
-              </select>
-            </div>
-
-            <textarea placeholder="Message *" rows={4} value={form.message} onChange={set("message")} className={field} />
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-2 flex items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-medium text-[#14121A] transition-transform duration-100 active:scale-95 disabled:opacity-60"
-            >
-              {loading ? <Spinner size={16} className="animate-spin" /> : null}
-              {loading ? "Sending..." : "Send message"}
-              {!loading && <PaperPlaneTilt size={16} weight="fill" />}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+            </label>
+            <label>Country
+              <input required autoComplete="country-name" value={form.country} onChange={set("country")} className={field} />
+            </label>
+            <label className="sm:col-span-2">Organisation (optional)
+              <input autoComplete="organization" value={form.company} onChange={set("company")} className={field} />
+            </label>
+            <label className="sm:col-span-2">Message
+              <textarea rows={5} required minLength={10} value={form.message} onChange={set("message")} className={field} />
+            </label>
+          </fieldset>
+          {error && <p role="alert" className="mt-4 text-[#8B3528]">{error}</p>}
+          <button type="submit" disabled={loading}
+            className="mt-6 min-h-12 whitespace-nowrap rounded-md bg-[#20201E] px-6 font-medium text-[#F5F1E8] hover:bg-[#44403A] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-60">
+            {loading ? "Sending..." : "Send message"}
+          </button>
+        </form>
+      )}
+    </section>
   );
 }
