@@ -17,7 +17,8 @@ export default function Footer() {
     {
       title: "Resources",
       links: [
-        ["Blog", "/resources/blog"],
+        ["All resources", "/resources"],
+        ["Further reading", "/resources/blog"],
         ["Tutorials", "/resources/tutorials"],
         ["FAQ", "/resources/faq"],
       ],

@@ -1,29 +1,16 @@
+import Link from "next/link";
 import { blogPosts } from "@/lib/data";
 import BlogCard from "@/components/blog/BlogCard";
 
+export const metadata = { title: "Further reading" };
+
 export default function Blog() {
   return (
-    <div className="mx-auto max-w-6xl px-6 py-20">
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-        <div className="max-w-xl">
-          <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-[var(--accent)]">The reading room</p>
-          <h1 className="font-display text-4xl">Blog</h1>
-          <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">
-            Ideas, product news, and perspectives from Metasteps. Explore the
-            people and thinking behind immersive experiences.
-          </p>
-        </div>
-        <div className="text-xs leading-5 text-[var(--text-muted)]">
-          <p className="text-[var(--text)]">{blogPosts.length} selected stories</p>
-          <p>Illustrated covers · Articles open on Metasteps</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {blogPosts.map((post) => (
-          <BlogCard key={post.slug} post={post} />
-        ))}
-      </div>
-    </div>
+    <section className="min-h-[75svh] bg-[#F5F1E8] px-5 py-12 text-[#20201E] sm:px-8 lg:px-16 lg:py-20 2xl:px-20">
+      <Link href="/resources" className="font-medium underline underline-offset-4 focus-visible:outline-2">Resources</Link>
+      <h1 className="mt-4 font-display text-5xl tracking-tight sm:text-6xl xl:text-7xl">Further reading</h1>
+      <p className="mb-10 mt-4 text-base leading-relaxed text-[#655D54]">These articles open on Metasteps in a new tab.</p>
+      {blogPosts.map((post) => <BlogCard key={post.slug} post={post} />)}
+    </section>
   );
 }
