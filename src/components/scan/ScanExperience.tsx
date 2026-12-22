@@ -58,6 +58,7 @@ export default function ScanExperience({
   const [state, setState] = useState<ScanState>("landing");
   const [error, setError] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
+  const [reading, setReading] = useState(false);
   const [sellerOpen, setSellerOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   const session = useRef<Session | null>(null);
@@ -92,6 +93,7 @@ export default function ScanExperience({
   const start = useCallback(async () => {
     if (!product || !container.current || session.current) return;
     setError("");
+    setReading(false);
     setProgress(null);
     setSellerOpen(false);
     const current: Session = { controller: new AbortController() };
@@ -132,7 +134,6 @@ export default function ScanExperience({
         onFound: () => { if (active()) setState("recognized"); },
         onLost: () => {
           if (!active()) return;
-          setSellerOpen(false);
           setState("scanning");
         },
         onError: fail,
@@ -157,6 +158,8 @@ export default function ScanExperience({
   }
 
   const live = state === "preparing" || state === "scanning" || state === "recognized";
+  // Tracking continues while someone reads with their phone lowered.
+  const showStory = state === "recognized" || (state === "scanning" && (reading || sellerOpen));
   const ratio = product ? product.image.width / product.image.height : 1;
 
   return (
@@ -236,7 +239,7 @@ export default function ScanExperience({
         </main>
       )}
 
-      {live && state !== "recognized" && (
+      {live && !showStory && (
         <div className="pointer-events-none absolute inset-0 z-20">
           {state === "scanning" && (
             <div
@@ -266,8 +269,21 @@ export default function ScanExperience({
           </div>
         </div>
       )}
-      <AnimatePresence>{state === "recognized" && product && <ScanProductCard key={product.id} product={product} onMeetSeller={() => setSellerOpen(true)} />}</AnimatePresence>
-      {state === "recognized" && sellerOpen && product && <SellerPanel seller={product.seller} onClose={() => setSellerOpen(false)} />}
+      <AnimatePresence>
+        {showStory && product && (
+          <ScanProductCard
+            key={product.id}
+            product={product}
+            expanded={reading}
+            inView={state === "recognized"}
+            onToggle={() => setReading((value) => !value)}
+            onMeetSeller={() => setSellerOpen(true)}
+          />
+        )}
+      </AnimatePresence>
+      {showStory && sellerOpen && product && (
+        <SellerPanel seller={product.seller} onClose={() => setSellerOpen(false)} />
+      )}
     </div>
   );
 }

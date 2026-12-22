@@ -79,6 +79,13 @@ test("real MindAR recognizes a camera photo, loses and reacquires it, and stops 
   await expect(page.getByText("Scanning... Point at the product photo and hold steady.")).toBeVisible();
   await engine!.evaluate(() => { (window as TestWindow).scanBlank = false; });
   await expect(card).toBeVisible({ timeout: 25_000 });
+  await card.getByRole("button", { name: "Read story" }).click();
+  await engine!.evaluate(() => { (window as TestWindow).scanBlank = true; });
+  await expect(card.getByText("Artwork out of view. Camera still on.")).toBeVisible({ timeout: 20_000 });
+  await expect(card.getByRole("button", { name: "Close story" })).toHaveAttribute("aria-expanded", "true");
+  await expect(card).toContainText(product.story);
+  await card.getByRole("button", { name: "Close story" }).click();
+  await expect(card).toHaveCount(0, { timeout: 20_000 });
   await page.getByRole("button", { name: "Stop camera" }).click();
   await expect(page.locator("iframe")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as TestWindow).scanStreams?.every((stream) => stream.getTracks().every((track) => track.readyState === "ended")))).toBe(true);
