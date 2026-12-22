@@ -3,6 +3,7 @@
 import {
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -13,11 +14,14 @@ import {
   useLoader,
 } from "@react-three/fiber";
 
-import { Html } from "@react-three/drei";
 import { useReducedMotion } from "motion/react";
 
 import {
   BackSide,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  RepeatWrapping,
   MathUtils,
   Object3D,
   SRGBColorSpace,
@@ -44,7 +48,63 @@ import { playgroundScanId } from "@/lib/scan-types";
 const WALL_RADIUS = 8;
 const ART_RADIUS = 7.85;
 const ART_HEIGHT = 1.85;
-const SPACING = 0.34;
+const SPACING = 0.35;
+const FOV = 50;
+
+function canvasSize(ratio: number) {
+  const width = Math.min(2.3, 2.15 * ratio);
+  return { width, height: width / ratio };
+}
+
+// A repeating oak parquet tile, generated once rather than loaded over the network.
+function oakTile() {
+  const size = 512;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const row = Math.floor(y / 32);
+    for (let x = 0; x < size; x++) {
+      const offset = (x + row * 97) % size;
+      const board = row * 2 + Math.floor(offset / 256);
+      const grain = y + 1.3 * Math.sin(offset * 0.027 + board);
+      const tone = 9 * Math.sin(board * 13.9) + 4 * Math.sin(grain * 2)
+        + 3 * Math.sin(grain * 5.7 + offset * 0.06);
+      const seam = y % 32 === 0 || offset % 256 === 0 ? 0.72 : 1;
+      const i = (y * size + x) * 4;
+      pixels[i] = (172 + tone) * seam;
+      pixels[i + 1] = (137 + tone) * seam;
+      pixels[i + 2] = (102 + tone) * seam;
+      pixels[i + 3] = 255;
+    }
+  }
+  const map = new DataTexture(pixels, size, size);
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.repeat.set(5, 5);
+  map.colorSpace = SRGBColorSpace;
+  map.generateMipmaps = true;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.magFilter = LinearFilter;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  return map;
+}
+
+function GalleryFloor() {
+  const [oak] = useState(oakTile);
+  useEffect(() => () => oak.dispose(), [oak]);
+
+  return (
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[WALL_RADIUS + 0.05, 192]} />
+        <meshStandardMaterial map={oak} roughness={0.52} />
+      </mesh>
+      <mesh position={[0, 0.045, 0]}>
+        <cylinderGeometry args={[7.975, 7.975, 0.09, 192, 1, true]} />
+        <meshStandardMaterial side={BackSide} color="#675848" />
+      </mesh>
+    </>
+  );
+}
 
 function angleAt(index: number, total: number) {
   return Math.PI + ((total - 1) / 2 - index) * SPACING;
@@ -60,23 +120,26 @@ function Artwork({
   angle: number;
   onSelect: () => void;
 }) {
-  const texture = useLoader(
+  const source = useLoader(
     TextureLoader,
     artwork.image.dataUrl
   );
 
   const [target] = useState(() => new Object3D());
 
-  useEffect(() => {
-    texture.colorSpace = SRGBColorSpace;
-    texture.needsUpdate = true;
-  }, [texture]);
+  // Keep the loader's shared texture untouched.
+  const texture = useMemo(() => {
+    const copy = source.clone();
+    copy.colorSpace = SRGBColorSpace;
+    copy.needsUpdate = true;
+    return copy;
+  }, [source]);
+  useEffect(() => () => texture.dispose(), [texture]);
 
   const ratio =
     artwork.image.width / artwork.image.height;
 
-  const width = Math.min(2.3, 2.15 * ratio);
-  const height = width / ratio;
+  const { width, height } = canvasSize(ratio);
 
   return (
     <group
@@ -95,15 +158,39 @@ function Artwork({
       />
 
       <spotLight
-        position={[0, 2.8, 2]}
+        position={[0, 2.1, 1.85]}
         target={target}
-        intensity={32}
-        angle={0.56}
+        intensity={19}
+        angle={0.61}
         penumbra={0.9}
         distance={8}
         decay={2}
         color="#FFF1D8"
       />
+
+      {/* Soft contact shadow without a shadow map per spotlight. */}
+      <mesh position={[0, -0.055, -0.075]}>
+        <planeGeometry args={[width + 0.28, height + 0.28]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          vertexShader={`
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `}
+          fragmentShader={`
+            varying vec2 vUv;
+            void main() {
+              vec2 edge = min(vUv, 1.0 - vUv);
+              float alpha = smoothstep(0.0, 0.085, min(edge.x, edge.y));
+              gl_FragColor = vec4(0.16, 0.105, 0.065, alpha * 0.34);
+            }
+          `}
+        />
+      </mesh>
 
       {/* Canvas depth */}
       <mesh position={[0, 0, -0.035]}>
@@ -140,27 +227,6 @@ function Artwork({
         />
       </mesh>
 
-      {/* Museum-style artwork caption */}
-      <Html
-        transform
-        position={[
-          -width / 2 + 0.36,
-          -height / 2 - 0.18,
-          0.015,
-        ]}
-        distanceFactor={2.6}
-        style={{ pointerEvents: "none" }}
-      >
-        <div
-          aria-hidden="true"
-          className="w-28 text-left text-[#302C26]"
-        >
-          <p className="text-sm font-medium leading-snug">
-            {artwork.title}
-          </p>
-        </div>
-      </Html>
-
     </group>
   );
 }
@@ -180,7 +246,8 @@ function GalleryCamera({
   ratio: number;
 }) {
   const current = useRef(angleAt(position, total));
-  const radius = useRef(1.35);
+  const radius = useRef(2.6);
+  const firstFrame = useRef(true);
   const cameraHeight = useRef(1.62);
   const lookHeight = useRef(1.68);
 
@@ -188,33 +255,16 @@ function GalleryCamera({
     const aspect =
       size.width / Math.max(size.height, 1);
 
-    const mobile = aspect < 0.85;
-
     const targetAngle = angleAt(position, total);
+    const { width, height } = canvasSize(ratio);
+    const viewHeight = 2 * Math.tan(MathUtils.degToRad(FOV) / 2);
+    const fit = Math.max(height, width / Math.max(aspect, 0.1)) / viewHeight;
 
-    const artworkWidth = Math.min(2.3, 2.15 * ratio);
-    const artworkHeight = artworkWidth / ratio;
-
-    const fov = MathUtils.degToRad(50);
-
-    const fitDistance =
-      Math.max(
-        artworkHeight,
-        artworkWidth / Math.max(aspect, 0.1)
-      ) /
-      (2 * Math.tan(fov / 2));
-
-    const normalRadius = mobile ? 1.65 : 1.35;
-
-    const closeRadius = MathUtils.clamp(
-      ART_RADIUS - fitDistance * 1.45,
-      0.2,
-      6.2
-    );
-
-    const targetRadius = zoomed
-      ? closeRadius
-      : normalRadius;
+    // Allow the camera to move behind the room centre on narrow phones.
+    const closeDistance = fit / (aspect < 0.85 ? 0.86 : 0.72);
+    const overview = Math.max(5.25, closeDistance * 1.3);
+    const distance = zoomed ? closeDistance : overview;
+    const targetRadius = MathUtils.clamp(ART_RADIUS - distance, -6.8, 6.7);
 
     const targetHeight = zoomed
       ? ART_HEIGHT
@@ -222,7 +272,7 @@ function GalleryCamera({
 
     const targetLookHeight = zoomed
       ? ART_HEIGHT
-      : 1.68;
+      : 1.72;
 
     const time = Math.min(delta, 0.08);
 
@@ -231,14 +281,14 @@ function GalleryCamera({
       target: number,
       speed: number
     ) =>
-      reducedMotion
+      reducedMotion || firstFrame.current
         ? target
         : MathUtils.damp(value, target, speed, time);
 
     current.current = smooth(
       current.current,
       targetAngle,
-      6
+      8
     );
 
     radius.current = smooth(
@@ -259,6 +309,7 @@ function GalleryCamera({
       4.5
     );
 
+    firstFrame.current = false;
     const angle = current.current;
 
     camera.position.set(
@@ -324,15 +375,11 @@ function GalleryScene({
         />
       </mesh>
 
-      {/* Dark gallery floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[8.1, 192]} />
+      <GalleryFloor />
 
-        <meshStandardMaterial
-          color="#393734"
-          roughness={0.72}
-          metalness={0.08}
-        />
+      <mesh position={[0, 4.03, 0]}>
+        <cylinderGeometry args={[7.98, 7.98, 0.045, 192, 1, true]} />
+        <meshBasicMaterial color="#FFF1D6" side={BackSide} />
       </mesh>
 
       {/* Ceiling */}
@@ -343,7 +390,7 @@ function GalleryScene({
         <circleGeometry args={[8.1, 192]} />
 
         <meshStandardMaterial
-          color="#222220"
+          color="#83796D"
           roughness={1}
         />
       </mesh>
@@ -403,6 +450,14 @@ export default function VisitorGallery({
 
   const artwork = artworks[selected];
 
+  const settle = useRef<number | undefined>(undefined);
+
+  function finishDrag() {
+    if (!drag.current) return;
+    drag.current = null;
+    setPosition(Math.round);
+  }
+
   function navigate(direction: number) {
     setZoomed(false);
     setInteracted(true);
@@ -441,6 +496,10 @@ export default function VisitorGallery({
           ? event.deltaX
           : event.deltaY;
 
+      if (!movement || drag.current) return;
+      window.clearTimeout(settle.current);
+      settle.current = window.setTimeout(() => setPosition(Math.round), 180);
+
       const multiplier =
         event.deltaMode === 1
           ? 16
@@ -465,6 +524,7 @@ export default function VisitorGallery({
     });
 
     return () => {
+      window.clearTimeout(settle.current);
       element.removeEventListener("wheel", onWheel);
       document.body.style.cursor = "";
     };
@@ -507,6 +567,7 @@ export default function VisitorGallery({
         onPointerDown={(event) => {
           if (!event.isPrimary) return;
 
+          window.clearTimeout(settle.current);
           drag.current = {
             x: event.clientX,
             position,
@@ -536,21 +597,15 @@ export default function VisitorGallery({
             )
           );
         }}
-        onPointerUp={() => {
-          drag.current = null;
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-        }}
-        onPointerLeave={() => {
-          drag.current = null;
-        }}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onPointerLeave={finishDrag}
         className="absolute inset-0 touch-none cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-[-3px]"
       >
         {artwork ? (
           <Canvas
             camera={{
-              fov: 50,
+              fov: FOV,
               near: 0.1,
               far: 40,
             }}
@@ -623,19 +678,19 @@ export default function VisitorGallery({
 
       {/* Artwork information */}
       {artwork && (
-        <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pb-6 pt-14 sm:px-10 sm:pb-9">
+        <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-5 pb-6 pt-14 sm:px-10 sm:pb-9">
 
           <div className="flex flex-wrap items-end justify-between gap-5">
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
 
-              <p className="mb-2 text-sm tabular-nums text-white/75">
+              <p className="mb-2 pr-28 text-sm tabular-nums sm:pr-0 text-white/75">
                 {selected + 1} of {artworks.length}
               </p>
 
               <h2
                 aria-live="polite"
-                className="font-display break-words text-2xl font-normal tracking-tight sm:text-3xl lg:text-4xl"
+                className="font-display pr-28 sm:pr-0 line-clamp-2 break-words text-2xl font-normal tracking-tight sm:text-3xl lg:text-4xl"
               >
                 {artwork.title}
               </h2>
@@ -668,7 +723,7 @@ export default function VisitorGallery({
 
             {/* Navigation controls */}
             {artworks.length > 1 && (
-              <div className="flex flex-col items-start gap-4 sm:items-end">
+              <div className="absolute right-5 top-12 flex flex-col items-start gap-4 sm:static sm:items-end">
 
                 <div className="pointer-events-auto flex gap-3">
 
@@ -695,7 +750,7 @@ export default function VisitorGallery({
                 </div>
 
                 {!interacted && (
-                  <p className="hidden text-sm text-white/75 sm:block">
+                  <p className="hidden text-sm text-white/75 lg:block">
                     Scroll or drag to move. Select an artwork to look closer.
                   </p>
                 )}
