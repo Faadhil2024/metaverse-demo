@@ -7,17 +7,30 @@ import {
   useState,
 } from "react";
 
-import { Canvas, useFrame, useLoader } from "@react-three/fiber";
+import {
+  Canvas,
+  useFrame,
+  useLoader,
+} from "@react-three/fiber";
+
+import { Html } from "@react-three/drei";
 import { useReducedMotion } from "motion/react";
 
 import {
   BackSide,
   MathUtils,
+  Object3D,
   SRGBColorSpace,
   TextureLoader,
 } from "three";
 
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  X,
+} from "lucide-react";
+
 import Link from "next/link";
 
 import {
@@ -29,13 +42,15 @@ import {
 import { playgroundScanId } from "@/lib/scan-types";
 
 const WALL_RADIUS = 8;
-const CAMERA_RADIUS = 2.7;
-const ARTWORK_HEIGHT = 1.85;
+const ART_RADIUS = 7.85;
+const ART_HEIGHT = 1.95;
+const SPACING = 0.37;
 
 function angleAt(index: number, total: number) {
-  return Math.PI + ((total - 1) / 2 - index) * 0.5;
+  return Math.PI + ((total - 1) / 2 - index) * SPACING;
 }
 
+// Individual artwork and its exhibition lighting
 function Artwork({
   artwork,
   angle,
@@ -50,6 +65,8 @@ function Artwork({
     artwork.image.dataUrl
   );
 
+  const [target] = useState(() => new Object3D());
+
   useEffect(() => {
     texture.colorSpace = SRGBColorSpace;
     texture.needsUpdate = true;
@@ -58,20 +75,47 @@ function Artwork({
   const ratio =
     artwork.image.width / artwork.image.height;
 
-  const width = Math.min(2.4, 1.9 * ratio);
+  const width = Math.min(2.3, 2.15 * ratio);
   const height = width / ratio;
-
-  const radius = WALL_RADIUS - 0.06;
 
   return (
     <group
       position={[
-        Math.sin(angle) * radius,
-        ARTWORK_HEIGHT,
-        Math.cos(angle) * radius,
+        Math.sin(angle) * ART_RADIUS,
+        ART_HEIGHT,
+        Math.cos(angle) * ART_RADIUS,
       ]}
       rotation={[0, angle + Math.PI, 0]}
     >
+
+      {/* Gallery spotlight */}
+      <primitive
+        object={target}
+        position={[0, 0, -0.15]}
+      />
+
+      <spotLight
+        position={[0, 2.8, 2]}
+        target={target}
+        intensity={32}
+        angle={0.56}
+        penumbra={0.9}
+        distance={8}
+        decay={2}
+        color="#FFF1D8"
+      />
+
+      {/* Canvas depth */}
+      <mesh position={[0, 0, -0.035]}>
+        <boxGeometry args={[width, height, 0.065]} />
+
+        <meshStandardMaterial
+          color="#C8BDA9"
+          roughness={0.9}
+        />
+      </mesh>
+
+      {/* Original artwork */}
       <mesh
         onClick={(event) => {
           event.stopPropagation();
@@ -95,47 +139,108 @@ function Artwork({
           toneMapped={false}
         />
       </mesh>
+
+      {/* Museum-style artwork caption */}
+      <Html
+        transform
+        position={[
+          -width / 2 + 0.36,
+          -height / 2 - 0.18,
+          0.015,
+        ]}
+        distanceFactor={1.1}
+        style={{ pointerEvents: "none" }}
+      >
+        <div
+          aria-hidden="true"
+          className="w-28 text-left text-[#302C26]"
+        >
+          <p className="text-[10px] font-semibold leading-tight">
+            {artwork.title}
+          </p>
+        </div>
+      </Html>
+
     </group>
   );
 }
 
+// Camera moves along the curved exhibition wall
 function GalleryCamera({
-  selected,
+  position,
   total,
+  zoomed,
   reducedMotion,
+  ratio,
 }: {
-  selected: number;
+  position: number;
   total: number;
+  zoomed: boolean;
   reducedMotion: boolean;
+  ratio: number;
 }) {
-  const currentAngle = useRef(
-    angleAt(selected, total)
-  );
+  const current = useRef(angleAt(position, total));
+  const radius = useRef(3.15);
 
-  useFrame(({ camera }, delta) => {
-    const targetAngle = angleAt(selected, total);
+  useFrame(({ camera, size }, delta) => {
+    const targetAngle = angleAt(position, total);
 
-    currentAngle.current = reducedMotion
+    const aspect = size.width / Math.max(size.height, 1);
+
+    const artworkWidth = Math.min(2.3, 2.15 * ratio);
+    const artworkHeight = artworkWidth / ratio;
+
+    const fov = MathUtils.degToRad(50);
+
+    const fitDistance =
+      Math.max(
+        artworkHeight,
+        artworkWidth / Math.max(aspect, 0.1)
+      ) /
+      (2 * Math.tan(fov / 2));
+
+    const closeRadius =
+      ART_RADIUS - fitDistance * 1.3;
+
+    const normalRadius =
+      aspect < 0.8 ? 2.35 : 3.15;
+
+    const targetRadius = zoomed
+      ? MathUtils.clamp(closeRadius, 0.3, 6.3)
+      : normalRadius;
+
+    const time = Math.min(delta, 0.08);
+
+    current.current = reducedMotion
       ? targetAngle
       : MathUtils.damp(
-          currentAngle.current,
+          current.current,
           targetAngle,
-          4,
-          Math.min(delta, 0.1)
+          7,
+          time
         );
 
-    const angle = currentAngle.current;
+    radius.current = reducedMotion
+      ? targetRadius
+      : MathUtils.damp(
+          radius.current,
+          targetRadius,
+          5,
+          time
+        );
+
+    const angle = current.current;
 
     camera.position.set(
-      Math.sin(angle) * CAMERA_RADIUS,
-      1.7,
-      Math.cos(angle) * CAMERA_RADIUS
+      Math.sin(angle) * radius.current,
+      1.8,
+      Math.cos(angle) * radius.current
     );
 
     camera.lookAt(
-      Math.sin(angle) * WALL_RADIUS,
-      ARTWORK_HEIGHT,
-      Math.cos(angle) * WALL_RADIUS
+      Math.sin(angle) * ART_RADIUS,
+      ART_HEIGHT,
+      Math.cos(angle) * ART_RADIUS
     );
   });
 
@@ -144,92 +249,95 @@ function GalleryCamera({
 
 function GalleryScene({
   artworks,
+  position,
   selected,
-  onSelect,
+  zoomed,
   reducedMotion,
+  onSelect,
 }: {
   artworks: FilledPlaygroundSlot[];
+  position: number;
   selected: number;
-  onSelect: (index: number) => void;
+  zoomed: boolean;
   reducedMotion: boolean;
+  onSelect: (index: number) => void;
 }) {
+  const active = artworks[selected];
+
   return (
     <>
-      <color attach="background" args={["#35312C"]} />
+      <color attach="background" args={["#181817"]} />
 
-      <ambientLight intensity={0.9} />
+      <ambientLight intensity={0.7} />
 
-      <directionalLight
-        position={[0, 6, 3]}
-        intensity={1.2}
-        color="#FFF3DA"
+      <hemisphereLight
+        args={["#FFF9ED", "#4A443B", 0.65]}
       />
 
-      {/* Curved exhibition wall */}
-      <mesh position={[0, 1.9, 0]}>
+      {/* Continuous circular exhibition wall */}
+      <mesh position={[0, 2.05, 0]}>
         <cylinderGeometry
           args={[
             WALL_RADIUS,
             WALL_RADIUS,
-            3.8,
-            96,
+            4.1,
+            192,
             1,
             true,
-            Math.PI - 1.1,
-            2.2,
           ]}
         />
 
         <meshStandardMaterial
-          color="#EFE9DD"
-          roughness={0.92}
+          color="#E8E3D9"
+          roughness={0.96}
           side={BackSide}
         />
       </mesh>
 
-      {/* Gallery floor */}
+      {/* Dark gallery floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[WALL_RADIUS + 0.1, 96]} />
+        <circleGeometry args={[8.1, 192]} />
 
         <meshStandardMaterial
-          color="#82776A"
-          roughness={0.85}
+          color="#393734"
+          roughness={0.72}
+          metalness={0.08}
         />
       </mesh>
 
-      {artworks.map((artwork, index) => {
-        const angle = angleAt(index, artworks.length);
+      {/* Ceiling */}
+      <mesh
+        position={[0, 4.1, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
+        <circleGeometry args={[8.1, 192]} />
 
-        return (
-          <group key={artwork.index}>
+        <meshStandardMaterial
+          color="#222220"
+          roughness={1}
+        />
+      </mesh>
 
-            {/* Individual artwork lighting */}
-            <pointLight
-              position={[
-                Math.sin(angle) * 6,
-                2.8,
-                Math.cos(angle) * 6,
-              ]}
-              intensity={8}
-              distance={6}
-              decay={2}
-              color="#FFF0D3"
-            />
-
-            <Artwork
-              artwork={artwork}
-              angle={angle}
-              onSelect={() => onSelect(index)}
-            />
-
-          </group>
-        );
-      })}
+      {/* Artwork installations */}
+      {artworks.map((artwork, index) => (
+        <Artwork
+          key={artwork.index}
+          artwork={artwork}
+          angle={angleAt(index, artworks.length)}
+          onSelect={() => onSelect(index)}
+        />
+      ))}
 
       <GalleryCamera
-        selected={selected}
+        position={position}
         total={artworks.length}
+        zoomed={zoomed}
         reducedMotion={reducedMotion}
+        ratio={
+          active
+            ? active.image.width / active.image.height
+            : 1
+        }
       />
     </>
   );
@@ -244,56 +352,82 @@ export default function VisitorGallery({
 }) {
   const artworks = exhibition.slots.filter(isFilledSlot);
 
-  const [selected, setSelected] = useState(0);
+  const [position, setPosition] = useState(0);
+  const [zoomed, setZoomed] = useState(false);
+  const [interacted, setInteracted] = useState(false);
 
   const reducedMotion = useReducedMotion();
+
   const galleryRef = useRef<HTMLDivElement>(null);
 
-  const dragStart = useRef<number | null>(null);
-  const lastWheel = useRef(0);
+  const drag = useRef<{
+    x: number;
+    position: number;
+  } | null>(null);
+
+  const maxIndex = Math.max(0, artworks.length - 1);
+
+  const selected = MathUtils.clamp(
+    Math.round(position),
+    0,
+    maxIndex
+  );
 
   const artwork = artworks[selected];
 
   function navigate(direction: number) {
-    setSelected((current) =>
+    setZoomed(false);
+    setInteracted(true);
+
+    setPosition((current) =>
       MathUtils.clamp(
-        current + direction,
+        Math.round(current) + direction,
         0,
-        Math.max(0, artworks.length - 1)
+        maxIndex
       )
     );
   }
 
-  // Scroll through the exhibition.
+  function focusArtwork(index: number) {
+    setInteracted(true);
+    setPosition(index);
+
+    setZoomed((current) =>
+      selected === index ? !current : true
+    );
+  }
+
+  // Continuous wheel and trackpad movement
   useEffect(() => {
     const element = galleryRef.current;
 
     if (!element) return;
 
     function onWheel(event: WheelEvent) {
-      event.preventDefault();
+      if (event.ctrlKey) return;
 
-      const now = Date.now();
+      event.preventDefault();
 
       const movement =
         Math.abs(event.deltaX) > Math.abs(event.deltaY)
           ? event.deltaX
           : event.deltaY;
 
-      if (
-        now - lastWheel.current < 400 ||
-        Math.abs(movement) < 5
-      ) {
-        return;
-      }
+      const multiplier =
+        event.deltaMode === 1
+          ? 16
+          : event.deltaMode === 2
+            ? 400
+            : 1;
 
-      lastWheel.current = now;
+      setInteracted(true);
+      setZoomed(false);
 
-      setSelected((current) =>
+      setPosition((current) =>
         MathUtils.clamp(
-          current + (movement > 0 ? 1 : -1),
+          current + movement * multiplier * 0.0025,
           0,
-          Math.max(0, artworks.length - 1)
+          maxIndex
         )
       );
     }
@@ -306,22 +440,130 @@ export default function VisitorGallery({
       element.removeEventListener("wheel", onWheel);
       document.body.style.cursor = "";
     };
-  }, [artworks.length]);
+  }, [maxIndex]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setZoomed(false);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   return (
-    <section className="flex h-dvh flex-col overflow-hidden bg-[#20201E] text-[#F5F1E8]">
+    <section className="relative isolate h-dvh w-full overflow-hidden bg-[#181817] text-[#F5F1E8]">
 
-      {/* Exhibition navigation */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-4 bg-[#F5F1E8] px-5 py-4 text-[#20201E] sm:px-8">
+      {/* Full-screen exhibition */}
+      <div
+        ref={galleryRef}
+        role="region"
+        aria-label="Interactive exhibition gallery"
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            navigate(-1);
+          }
+
+          if (event.key === "ArrowRight") {
+            event.preventDefault();
+            navigate(1);
+          }
+        }}
+        onPointerDown={(event) => {
+          if (!event.isPrimary) return;
+
+          drag.current = {
+            x: event.clientX,
+            position,
+          };
+        }}
+        onPointerMove={(event) => {
+          if (!drag.current || !event.isPrimary) return;
+
+          const distance =
+            drag.current.x - event.clientX;
+
+          if (Math.abs(distance) < 6) return;
+
+          setZoomed(false);
+          setInteracted(true);
+
+          const sensitivity = Math.max(
+            180,
+            event.currentTarget.clientWidth * 0.32
+          );
+
+          setPosition(
+            MathUtils.clamp(
+              drag.current.position + distance / sensitivity,
+              0,
+              maxIndex
+            )
+          );
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+        onPointerLeave={() => {
+          drag.current = null;
+        }}
+        className="absolute inset-0 touch-none cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-[-3px]"
+      >
+        {artwork ? (
+          <Canvas
+            camera={{
+              fov: 50,
+              near: 0.1,
+              far: 40,
+            }}
+            dpr={[1, 1.5]}
+            gl={{ antialias: true }}
+            fallback={
+              <p className="px-6 pt-32">
+                The 3D gallery is unavailable in this browser.
+                Use the artwork links below.
+              </p>
+            }
+          >
+            <Suspense fallback={null}>
+              <GalleryScene
+                artworks={artworks}
+                position={position}
+                selected={selected}
+                zoomed={zoomed}
+                reducedMotion={Boolean(reducedMotion)}
+                onSelect={focusArtwork}
+              />
+            </Suspense>
+          </Canvas>
+        ) : (
+          <p className="px-6 pt-32">
+            This exhibition has no artworks yet.
+          </p>
+        )}
+      </div>
+
+      {/* Floating navigation */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-gradient-to-b from-black/80 via-black/40 to-transparent px-5 pb-16 pt-5 sm:px-8 sm:pt-7">
 
         <div className="flex min-w-0 items-center gap-4">
 
           <Link
             href="/explore"
             aria-label="Back to Explore"
-            className="shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4"
+            className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-4"
           >
-            <ArrowLeft size={22} />
+            <ArrowLeft size={23} />
           </Link>
 
           <div className="min-w-0">
@@ -330,7 +572,7 @@ export default function VisitorGallery({
               {exhibition.name}
             </h1>
 
-            <p className="mt-1 text-sm text-[#655D54]">
+            <p className="mt-1 truncate text-sm text-white/80">
               {exhibition.ownerName}
             </p>
 
@@ -340,157 +582,108 @@ export default function VisitorGallery({
         <button
           type="button"
           onClick={onFreeWalk}
-          className="whitespace-nowrap text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+          className="pointer-events-auto whitespace-nowrap py-3 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           Free walk
         </button>
 
       </header>
 
-      {/* Interactive 3D gallery */}
-      <div
-        ref={galleryRef}
-        role="region"
-        aria-label="Interactive exhibition gallery"
-        tabIndex={0}
-        onKeyDown={(event) => {
-          if (
-            event.key === "ArrowLeft" ||
-            event.key === "ArrowRight"
-          ) {
-            event.preventDefault();
+      {/* Close artwork inspection */}
+      {zoomed && (
+        <button
+          type="button"
+          aria-label="Exit artwork close-up"
+          onClick={() => setZoomed(false)}
+          className="absolute right-5 top-24 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-[#20201E]/85 text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:right-8"
+        >
+          <X size={22} />
+        </button>
+      )}
 
-            navigate(
-              event.key === "ArrowRight" ? 1 : -1
-            );
-          }
-        }}
-        onPointerDown={(event) => {
-          dragStart.current = event.clientX;
-        }}
-        onPointerUp={(event) => {
-          if (dragStart.current === null) return;
-
-          const distance =
-            event.clientX - dragStart.current;
-
-          if (Math.abs(distance) > 40) {
-            navigate(distance < 0 ? 1 : -1);
-          }
-
-          dragStart.current = null;
-        }}
-        onPointerCancel={() => {
-          dragStart.current = null;
-        }}
-        onPointerLeave={() => {
-          dragStart.current = null;
-        }}
-        className="relative min-h-0 flex-1 touch-none cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
-      >
-        {artwork ? (
-          <Canvas
-            camera={{ fov: 53, near: 0.1, far: 40 }}
-            dpr={[1, 1.5]}
-            fallback={
-              <p className="p-6">
-                Your browser does not support the 3D gallery.
-                Use the artwork links below.
-              </p>
-            }
-          >
-            <Suspense fallback={null}>
-              <GalleryScene
-                artworks={artworks}
-                selected={selected}
-                onSelect={setSelected}
-                reducedMotion={Boolean(reducedMotion)}
-              />
-            </Suspense>
-          </Canvas>
-        ) : (
-          <p className="p-6">
-            No artworks have been added to this exhibition.
-          </p>
-        )}
-
-        {artworks.length > 1 && (
-          <p className="pointer-events-none absolute bottom-5 left-5 rounded-md bg-[#20201E]/80 px-4 py-2 text-sm text-[#F5F1E8] sm:left-8">
-            <span className="hidden sm:inline">
-              Scroll or drag to explore
-            </span>
-
-            <span className="sm:hidden">
-              Swipe to explore
-            </span>
-          </p>
-        )}
-      </div>
-
-      {/* Selected artwork information */}
+      {/* Artwork information */}
       {artwork && (
-        <footer className="shrink-0 bg-[#F5F1E8] px-5 py-5 text-[#20201E] sm:px-8">
+        <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/65 to-transparent px-5 pb-6 pt-20 sm:px-10 sm:pb-9">
 
-          <div className="flex flex-wrap items-center justify-between gap-5">
+          <div className="flex flex-wrap items-end justify-between gap-5">
 
             <div className="min-w-0">
-              <p className="text-sm tabular-nums text-[#655D54]">
-                {selected + 1} of {artworks.length} artworks
+
+              <p className="mb-2 text-sm tabular-nums text-white/75">
+                {selected + 1} of {artworks.length}
               </p>
 
-              <h2 className="mt-2 break-words font-display text-2xl sm:text-3xl">
+              <h2
+                aria-live="polite"
+                className="font-display break-words text-3xl font-normal tracking-tight sm:text-4xl lg:text-5xl"
+              >
                 {artwork.title}
               </h2>
-            </div>
 
-            {/* Direct artwork navigation */}
-            <div className="flex items-center gap-3">
+              <div className="pointer-events-auto mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
 
-              <button
-                type="button"
-                aria-label="Previous artwork"
-                disabled={selected === 0}
-                onClick={() => navigate(-1)}
-                className="flex h-11 w-11 items-center justify-center border border-[#A69C8F] hover:bg-[#E9E1D4] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-30"
-              >
-                <ArrowLeft size={20} />
-              </button>
+                <Link
+                  href={`/playground/${exhibition.id}/product/${artwork.index}`}
+                  className="inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+                >
+                  Explore artwork
+                  <ArrowUpRight size={16} />
+                </Link>
 
-              <button
-                type="button"
-                aria-label="Next artwork"
-                disabled={selected === artworks.length - 1}
-                onClick={() => navigate(1)}
-                className="flex h-11 w-11 items-center justify-center border border-[#A69C8F] hover:bg-[#E9E1D4] focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-30"
-              >
-                <ArrowRight size={20} />
-              </button>
+                <Link
+                  href={`/scan/${encodeURIComponent(
+                    playgroundScanId(
+                      exhibition.id,
+                      artwork.index
+                    )
+                  )}`}
+                  className="whitespace-nowrap text-sm font-medium text-[#EAD1B4] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+                >
+                  Experience in AR
+                </Link>
 
-            </div>
-
-            <div className="flex flex-wrap items-center gap-5">
-
-              <Link
-                href={`/playground/${exhibition.id}/product/${artwork.index}`}
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-[#20201E] px-5 py-3 text-sm font-medium text-[#F5F1E8] focus-visible:outline-2 focus-visible:outline-offset-4"
-              >
-                Explore artwork
-                <ArrowUpRight size={16} />
-              </Link>
-
-              <Link
-                href={`/scan/${encodeURIComponent(
-                  playgroundScanId(exhibition.id, artwork.index)
-                )}`}
-                className="whitespace-nowrap text-sm font-medium text-[#855135] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-              >
-                Experience in AR
-              </Link>
+              </div>
 
             </div>
+
+            {/* Navigation controls */}
+            {artworks.length > 1 && (
+              <div className="flex flex-col items-start gap-4 sm:items-end">
+
+                <div className="pointer-events-auto flex gap-3">
+
+                  <button
+                    type="button"
+                    aria-label="Previous artwork"
+                    disabled={selected === 0}
+                    onClick={() => navigate(-1)}
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-30"
+                  >
+                    <ArrowLeft size={19} />
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label="Next artwork"
+                    disabled={selected === maxIndex}
+                    onClick={() => navigate(1)}
+                    className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 disabled:opacity-30"
+                  >
+                    <ArrowRight size={19} />
+                  </button>
+
+                </div>
+
+                {!interacted && (
+                  <p className="hidden text-sm text-white/75 sm:block">
+                    Scroll or drag to move. Select an artwork to look closer.
+                  </p>
+                )}
+
+              </div>
+            )}
 
           </div>
-
         </footer>
       )}
 
