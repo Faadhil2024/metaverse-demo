@@ -16,7 +16,7 @@ export default function AuthNavLinks({
   const router = useRouter();
 
   const linkClass =
-    "whitespace-nowrap text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4";
+    "inline-flex min-h-11 items-center whitespace-nowrap text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4";
 
   const buttonClass = `inline-flex items-center justify-center whitespace-nowrap rounded-md px-5 py-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 ${
     transparent
@@ -24,12 +24,17 @@ export default function AuthNavLinks({
       : "bg-[#20201E] text-[#F5F1E8] hover:bg-[#44403A]"
   }`;
 
+  if (user === undefined) return <div aria-hidden="true" className="h-11" />;
+
   if (user) {
     const seller = user.role === "seller";
 
     return (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
 
+        {!seller && (
+          <span className="max-w-32 truncate text-sm font-medium">{user.name}</span>
+        )}
         {seller && (
           <>
             <Link
@@ -55,7 +60,7 @@ export default function AuthNavLinks({
           onClick={() => {
             logout();
             onNavigate?.();
-            router.push("/");
+            router.replace("/");
           }}
           className={linkClass}
         >
@@ -82,7 +87,7 @@ export default function AuthNavLinks({
         onClick={onNavigate}
         className={buttonClass}
       >
-        Get started
+        Sign up
       </Link>
 
     </div>

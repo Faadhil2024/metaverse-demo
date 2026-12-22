@@ -1,7 +1,11 @@
+"use client";
+
+import { useSession } from "@/lib/auth";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 export default function CreatorInvitation() {
+  const user = useSession();
   return (
     <section className="bg-[#25221F] px-6 py-16 text-[#F5F1E8] sm:px-8 sm:py-20 lg:px-16 lg:py-24 2xl:px-20">
 
@@ -21,10 +25,10 @@ export default function CreatorInvitation() {
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
 
             <Link
-              href="/signup"
+              href={user?.role === "seller" ? "/dashboard" : user === null ? "/signup" : "/pricing"}
               className="inline-flex items-center gap-3 rounded-md bg-[#F5F1E8] px-6 py-3.5 text-sm font-medium text-[#20201E] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4"
             >
-              Create an exhibition
+              {user?.role === "seller" ? "Open dashboard" : user === null ? "Create an exhibition" : "Creator plans"}
               <ArrowRight size={18} />
             </Link>
 

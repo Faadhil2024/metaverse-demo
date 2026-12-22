@@ -1,89 +1,84 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const items = [
   { label: "Blog", href: "/resources/blog" },
-  { label: "FAQ", href: "/resources/faq" },
   { label: "Tutorials", href: "/resources/tutorials" },
+  { label: "FAQ", href: "/resources/faq" },
 ];
 
 export default function ResourcesDropdown({
-  transparent = false,
+  mobile,
   onNavigate,
 }: {
-  transparent?: boolean;
-  onNavigate?: () => void;
+  mobile: boolean;
+  onNavigate: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const pathname = usePathname();
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const path = usePathname();
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [open]);
 
   return (
     <div
+      ref={root}
       className="relative"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setOpen(false);
-        }
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
+          event.preventDefault();
           event.stopPropagation();
           setOpen(false);
-          buttonRef.current?.focus();
+          button.current?.focus();
         }
       }}
     >
       <button
-        ref={buttonRef}
+        ref={button}
         type="button"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
-        className={`inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium underline-offset-8 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 ${
-          pathname.startsWith("/resources") ? "underline" : ""
-        }`}
+        className={`inline-flex min-h-11 items-center gap-2 underline-offset-8 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 ${mobile ? "font-display text-3xl" : "text-sm font-medium"} ${path.startsWith("/resources") ? "underline" : ""}`}
       >
         Resources
-
-        <ChevronDown
-          size={15}
-          aria-hidden="true"
-          className={`transition-transform duration-200 motion-reduce:transition-none ${
-            open ? "rotate-180" : ""
-          }`}
-        />
+        <ChevronDown size={17} aria-hidden="true"
+          className={`transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
       </button>
-
-      <div
+      <ul
         id={id}
-        className={`${
-          open ? "flex" : "hidden"
-        } mt-4 min-w-44 flex-col gap-3 lg:absolute lg:left-0 lg:top-full lg:mt-3 lg:gap-1 lg:rounded-md lg:bg-[#F5F1E8] lg:p-2 lg:text-[#20201E] lg:shadow-lg`}
+        hidden={!open}
+        className={mobile ? "mt-2 pl-2" : "absolute left-0 top-full mt-2 min-w-48 bg-[#F5F1E8] p-2 text-[#20201E] shadow-[0_8px_24px_#31271B26]"}
       >
-        {items.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={() => {
-              setOpen(false);
-              onNavigate?.();
-            }}
-            className={`block rounded-sm px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 lg:hover:bg-[#E9E1D4] ${
-              transparent
-                ? "text-[#F5F1E8] lg:text-[#20201E]"
-                : "text-[#655D54] lg:text-[#20201E]"
-            }`}
-          >
-            {item.label}
-          </Link>
+        {items.map(({ href, label }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              aria-current={path === href ? "page" : undefined}
+              onClick={() => { setOpen(false); onNavigate(); }}
+              className="flex min-h-11 items-center px-3 text-base underline-offset-4 hover:bg-[#E9E1D4] focus-visible:outline-2 aria-[current=page]:underline"
+            >
+              {label}
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { useSession } from "@/lib/auth";
 import Nav from "@/components/Nav";
 
 export default function Hero() {
+  const user = useSession();
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -76,17 +78,17 @@ export default function Hero() {
 
           <Link
             href="/explore"
-            className="inline-flex items-center gap-3 rounded-md bg-[#F5F1E8] px-6 py-3.5 text-sm font-medium text-[#20201E] transition-colors hover:bg-white"
+            className="inline-flex items-center gap-3 rounded-md bg-[#F5F1E8] px-6 py-3.5 text-sm font-medium text-[#20201E] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4"
           >
-            Explore artworks
+            Explore exhibitions
             <ArrowRight size={18} />
           </Link>
 
           <Link
-            href="/signup"
-            className="inline-flex items-center rounded-md border border-white/40 px-6 py-3.5 text-sm font-medium transition-colors hover:bg-white/10"
+            href={user?.role === "seller" ? "/dashboard" : user === null ? "/signup" : "/#how-it-works"}
+            className="inline-flex items-center rounded-md border border-white/40 px-6 py-3.5 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4"
           >
-            Create a showcase
+            {user?.role === "seller" ? "Dashboard" : user === null ? "Create an exhibition" : "How it works"}
           </Link>
 
         </div>
