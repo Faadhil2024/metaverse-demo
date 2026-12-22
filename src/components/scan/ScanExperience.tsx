@@ -15,7 +15,7 @@ import SellerPanel from "./SellerPanel";
 
 type ScanState = "landing" | "preparing" | "scanning" | "recognized" | "error";
 type Session = { controller: AbortController; stop?: () => void; blobUrl?: string };
-const buttonClass = "rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-medium text-[#14121a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]";
+const buttonClass = "inline-flex min-h-12 items-center gap-3 whitespace-nowrap rounded-md bg-[#20201E] px-6 py-3 text-base font-medium text-[#F5F1E8] hover:bg-[#44403A] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#20201E]";
 
 function useScanProduct(scanId: string) {
   const [product, setProduct] = useState<ScanProduct | null>(null);
@@ -142,21 +142,13 @@ export default function ScanExperience({
     } catch (failure) {
       fail(failure instanceof Error ? failure.message : "Couldn't start the camera. Check camera permissions and try again.");
     }
-}, [product, dispose, showToast]);  
+  }, [product, dispose, showToast]);
 
-useEffect(() => {
-  if (
-    !autoStart ||
-    !product ||
-    autoStarted.current ||
-    state !== "landing"
-  ) {
-    return;
-  }
-
-  autoStarted.current = true;
-  void start();
-}, [autoStart, product, state, start]);
+  useEffect(() => {
+    if (!autoStart || !product || autoStarted.current || state !== "landing") return;
+    autoStarted.current = true;
+    void start();
+  }, [autoStart, product, state, start]);
 
   function cancel() {
     dispose();
@@ -165,32 +157,113 @@ useEffect(() => {
   }
 
   const live = state === "preparing" || state === "scanning" || state === "recognized";
+  const ratio = product ? product.image.width / product.image.height : 1;
+
   return (
-    <div className="fixed inset-0 isolate overflow-hidden bg-[#14121a] text-[#f2efea]">
-      <div ref={container} aria-label="Live camera scan" className={`absolute inset-0 ${live ? "" : "invisible"}`} />
-      <header className="absolute inset-x-0 top-0 z-40 flex items-center justify-between gap-4 bg-gradient-to-b from-black/70 to-transparent p-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <Link href={product?.normalHref ?? "/explore"} onClick={dispose} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/45 px-4 py-2 text-sm"><ArrowLeft size={16} aria-hidden="true" />{product ? "Exit to product" : "Exit scan"}</Link>
-        {live && <button type="button" onClick={cancel} className="rounded-full border border-white/25 bg-black/45 px-4 py-2 text-sm">Stop camera</button>}
+    <div className={`fixed inset-0 isolate flex flex-col overflow-hidden ${live ? "bg-[#20201E] text-white" : "bg-[#F5F1E8] text-[#20201E]"}`}>
+      <div
+        ref={container}
+        aria-label="Live camera scan"
+        aria-hidden={!live}
+        className={`absolute inset-0 ${live ? "" : "invisible"}`}
+      />
+
+      <header className={`z-40 flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-8 lg:px-14 ${live ? "absolute inset-x-0 top-0 bg-gradient-to-b from-black/80 to-transparent pb-10" : ""}`}>
+        <Link
+          href={product?.normalHref ?? "/explore"}
+          onClick={dispose}
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
+        >
+          <ArrowLeft size={19} aria-hidden="true" />
+          {product ? "Exit to product" : "Exit scan"}
+        </Link>
+        {live && (
+          <button
+            type="button"
+            onClick={cancel}
+            className="min-h-11 whitespace-nowrap rounded-md bg-[#F5F1E8] px-4 text-sm font-medium text-[#20201E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          >
+            Stop camera
+          </button>
+        )}
       </header>
+
       {!live && (
-        <main className="flex h-full flex-col items-center justify-center overflow-y-auto px-6 pb-8 pt-24 text-center">
-          {loadError ? <div className="max-w-md"><h1 className="font-display text-3xl">Product unavailable</h1><p role="alert" className="my-5 text-sm text-[#b4afbd]">{loadError}</p><button type="button" onClick={retry} className={buttonClass}>Try again</button></div> : !product ? <p role="status">Loading product...</p> : (
-            <div className="w-full max-w-md">
-              <Image src={product.image.dataUrl} alt={product.title} width={product.image.width} height={product.image.height} unoptimized className="mx-auto max-h-[28dvh] w-auto max-w-full rounded-2xl object-contain" />
-              <p className="mt-5 text-[10px] uppercase tracking-[0.2em] text-[var(--accent)]">Discover the story</p>
-              <h1 className="mt-2 break-words font-display text-3xl">{product.title}</h1>
-              <p className="mt-3 text-sm leading-6 text-[#b4afbd]">Point your camera at this product photo, on another screen or in print. Keep the whole photo in view with good lighting.</p>
-              {error && <div role="alert" className="mt-4 rounded-xl border border-red-400/40 p-3 text-sm"><p>{error}</p><p className="mt-2 text-[#b4afbd]">Allow camera access in your browser settings. Use HTTPS on phones, close other camera apps, and try again.</p></div>}
-              <button type="button" onClick={() => void start()} className={`${buttonClass} mx-auto mt-6 inline-flex items-center gap-2`}><Camera size={19} aria-hidden="true" />{state === "error" ? "Retry scanning" : "Start Scanning"}</button>
-              <p className="mt-3 text-xs text-[#b4afbd]">Camera starts only when you tap. No microphone is used.</p>
+        <main className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-14">
+          {loadError ? (
+            <div className="max-w-lg py-12">
+              <h1 className="font-display text-4xl">Artwork unavailable</h1>
+              <p role="alert" className="my-6 break-words leading-7 text-[#655D54]">{loadError}</p>
+              <button type="button" onClick={retry} className={buttonClass}>Try again</button>
+            </div>
+          ) : !product ? (
+            <p role="status" className="pt-12">Loading artwork...</p>
+          ) : (
+            <div className="grid min-h-full content-start items-center gap-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:content-center md:gap-12 xl:gap-20">
+              <Image
+                src={product.image.dataUrl}
+                alt={product.title}
+                width={product.image.width}
+                height={product.image.height}
+                unoptimized
+                className="block h-auto max-h-[34svh] w-full object-contain object-left md:max-h-[76svh]"
+              />
+              <div className="min-w-0">
+                <h1 className="font-display break-words text-4xl leading-[1.06] tracking-tight sm:text-5xl xl:text-7xl">
+                  {product.title}
+                </h1>
+                <p className="mt-3 break-words font-medium text-[#655D54]">By {product.seller.name}</p>
+                <p className="mt-6 max-w-md text-base leading-relaxed sm:text-lg">
+                  Find this image in print or on another screen. Point your camera
+                  at it and keep all four corners in view.
+                </p>
+                {error && (
+                  <div role="alert" className="mt-5 max-w-md break-words leading-relaxed text-[#8B3528]">
+                    <p>{error}</p>
+                    <p className="mt-2">Check camera permissions and close other apps using the camera.</p>
+                  </div>
+                )}
+                <button type="button" onClick={() => void start()} className={`${buttonClass} mt-7`}>
+                  <Camera size={21} aria-hidden="true" />
+                  {state === "error" ? "Retry scanning" : "Start Scanning"}
+                </button>
+                <p className="mt-3 text-sm font-medium text-[#655D54]">
+                  Camera only. No microphone access needed.
+                </p>
+              </div>
             </div>
           )}
         </main>
       )}
+
       {live && state !== "recognized" && (
-        <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 px-6">
-          <div aria-hidden="true" className="h-[min(48vw,28dvh)] w-[min(65vw,320px)] rounded-3xl border-2 border-white/75 shadow-[0_0_0_9999px_#00000020]" />
-          <p role="status" aria-live="polite" className="max-w-sm rounded-2xl bg-black/70 px-5 py-3 text-center text-sm">{state === "preparing" ? progress === null ? "Preparing scanner... Allow camera access when asked." : `Preparing photo target... ${progress}%` : "Scanning... Point at the product photo and hold steady."}</p>
+        <div className="pointer-events-none absolute inset-0 z-20">
+          {state === "scanning" && (
+            <div
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)]"
+              style={{ aspectRatio: ratio, width: `min(76vw, 680px, ${ratio * 52}svh)` }}
+            >
+              {[
+                "left-0 top-0 border-l-2 border-t-2",
+                "right-0 top-0 border-r-2 border-t-2",
+                "bottom-0 left-0 border-b-2 border-l-2",
+                "bottom-0 right-0 border-b-2 border-r-2",
+              ].map((corner) => (
+                <span key={corner} className={`absolute size-7 max-h-[35%] max-w-[35%] border-white ${corner}`} />
+              ))}
+            </div>
+          )}
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-16 sm:px-8 lg:px-14">
+            <p className="font-display truncate text-2xl sm:text-4xl">{product?.title}</p>
+            <p role="status" aria-live="polite" className="mt-2 text-base font-medium">
+              {state === "preparing"
+                ? progress === null
+                  ? "Opening the scanner. Allow camera access when prompted."
+                  : `Preparing artwork... ${progress}%`
+                : "Scanning... Point at the product photo and hold steady."}
+            </p>
+          </div>
         </div>
       )}
       <AnimatePresence>{state === "recognized" && product && <ScanProductCard key={product.id} product={product} onMeetSeller={() => setSellerOpen(true)} />}</AnimatePresence>
