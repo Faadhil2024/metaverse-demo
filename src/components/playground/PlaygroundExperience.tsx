@@ -82,7 +82,6 @@ export default function PlaygroundExperience({
   const [saving, setSaving] = useState(false);
   const [preparingAR, setPreparingAR] = useState("");
   const [moved, setMoved] = useState(false);
-  const [freeWalk, setFreeWalk] = useState(false);
 
   const publishing = useRef<AbortController | null>(null);
 
@@ -351,18 +350,9 @@ export default function PlaygroundExperience({
 
   // Visitors enter the curved gallery by default.
   // Creators continue using the original exhibition editor.
-  if (!ownerMode && !freeWalk) {
-    return (
-      <VisitorGallery
-        exhibition={playground}
-        onFreeWalk={() => {
-          setInspected(null);
-          setMoved(false);
-          setFreeWalk(true);
-        }}
-      />
-    );
-  }
+  if (!ownerMode) {
+  return <VisitorGallery exhibition={playground} />;
+}
 
   return (
     <section className="relative flex h-dvh flex-col overflow-hidden bg-[#20201E]">
@@ -461,26 +451,7 @@ export default function PlaygroundExperience({
             </button>
 
           </div>
-        ) : (
-          <div className="flex items-center gap-4">
-
-            <p className="text-sm text-[#655D54]">
-              By {playground.ownerName}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                setInspected(null);
-                setFreeWalk(false);
-              }}
-              className="whitespace-nowrap text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
-              Gallery view
-            </button>
-
-          </div>
-        )}
+        ) : null}
 
       </header>
 

@@ -43,8 +43,8 @@ import { playgroundScanId } from "@/lib/scan-types";
 
 const WALL_RADIUS = 8;
 const ART_RADIUS = 7.85;
-const ART_HEIGHT = 1.95;
-const SPACING = 0.37;
+const ART_HEIGHT = 1.85;
+const SPACING = 0.34;
 
 function angleAt(index: number, total: number) {
   return Math.PI + ((total - 1) / 2 - index) * SPACING;
@@ -148,14 +148,14 @@ function Artwork({
           -height / 2 - 0.18,
           0.015,
         ]}
-        distanceFactor={1.1}
+        distanceFactor={2.6}
         style={{ pointerEvents: "none" }}
       >
         <div
           aria-hidden="true"
           className="w-28 text-left text-[#302C26]"
         >
-          <p className="text-[10px] font-semibold leading-tight">
+          <p className="text-sm font-medium leading-snug">
             {artwork.title}
           </p>
         </div>
@@ -180,12 +180,17 @@ function GalleryCamera({
   ratio: number;
 }) {
   const current = useRef(angleAt(position, total));
-  const radius = useRef(3.15);
+  const radius = useRef(1.35);
+  const cameraHeight = useRef(1.62);
+  const lookHeight = useRef(1.68);
 
   useFrame(({ camera, size }, delta) => {
-    const targetAngle = angleAt(position, total);
+    const aspect =
+      size.width / Math.max(size.height, 1);
 
-    const aspect = size.width / Math.max(size.height, 1);
+    const mobile = aspect < 0.85;
+
+    const targetAngle = angleAt(position, total);
 
     const artworkWidth = Math.min(2.3, 2.15 * ratio);
     const artworkHeight = artworkWidth / ratio;
@@ -199,47 +204,72 @@ function GalleryCamera({
       ) /
       (2 * Math.tan(fov / 2));
 
-    const closeRadius =
-      ART_RADIUS - fitDistance * 1.3;
+    const normalRadius = mobile ? 1.65 : 1.35;
 
-    const normalRadius =
-      aspect < 0.8 ? 2.35 : 3.15;
+    const closeRadius = MathUtils.clamp(
+      ART_RADIUS - fitDistance * 1.45,
+      0.2,
+      6.2
+    );
 
     const targetRadius = zoomed
-      ? MathUtils.clamp(closeRadius, 0.3, 6.3)
+      ? closeRadius
       : normalRadius;
+
+    const targetHeight = zoomed
+      ? ART_HEIGHT
+      : 1.62;
+
+    const targetLookHeight = zoomed
+      ? ART_HEIGHT
+      : 1.68;
 
     const time = Math.min(delta, 0.08);
 
-    current.current = reducedMotion
-      ? targetAngle
-      : MathUtils.damp(
-          current.current,
-          targetAngle,
-          7,
-          time
-        );
+    const smooth = (
+      value: number,
+      target: number,
+      speed: number
+    ) =>
+      reducedMotion
+        ? target
+        : MathUtils.damp(value, target, speed, time);
 
-    radius.current = reducedMotion
-      ? targetRadius
-      : MathUtils.damp(
-          radius.current,
-          targetRadius,
-          5,
-          time
-        );
+    current.current = smooth(
+      current.current,
+      targetAngle,
+      6
+    );
+
+    radius.current = smooth(
+      radius.current,
+      targetRadius,
+      4.5
+    );
+
+    cameraHeight.current = smooth(
+      cameraHeight.current,
+      targetHeight,
+      4.5
+    );
+
+    lookHeight.current = smooth(
+      lookHeight.current,
+      targetLookHeight,
+      4.5
+    );
 
     const angle = current.current;
 
     camera.position.set(
       Math.sin(angle) * radius.current,
-      1.8,
+      cameraHeight.current,
       Math.cos(angle) * radius.current
     );
 
     camera.lookAt(
       Math.sin(angle) * ART_RADIUS,
-      ART_HEIGHT,
+      lookHeight.current,
       Math.cos(angle) * ART_RADIUS
     );
   });
@@ -345,10 +375,8 @@ function GalleryScene({
 
 export default function VisitorGallery({
   exhibition,
-  onFreeWalk,
 }: {
   exhibition: Playground;
-  onFreeWalk: () => void;
 }) {
   const artworks = exhibition.slots.filter(isFilledSlot);
 
@@ -554,7 +582,7 @@ export default function VisitorGallery({
       </div>
 
       {/* Floating navigation */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-gradient-to-b from-black/80 via-black/40 to-transparent px-5 pb-16 pt-5 sm:px-8 sm:pt-7">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 bg-gradient-to-b from-black/65 via-black/25 to-transparent px-5 pb-12 pt-5 sm:px-8 sm:pt-7">
 
         <div className="flex min-w-0 items-center gap-4">
 
@@ -579,14 +607,6 @@ export default function VisitorGallery({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onFreeWalk}
-          className="pointer-events-auto whitespace-nowrap py-3 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
-        >
-          Free walk
-        </button>
-
       </header>
 
       {/* Close artwork inspection */}
@@ -603,7 +623,7 @@ export default function VisitorGallery({
 
       {/* Artwork information */}
       {artwork && (
-        <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/65 to-transparent px-5 pb-6 pt-20 sm:px-10 sm:pb-9">
+        <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-5 pb-6 pt-14 sm:px-10 sm:pb-9">
 
           <div className="flex flex-wrap items-end justify-between gap-5">
 
@@ -615,7 +635,7 @@ export default function VisitorGallery({
 
               <h2
                 aria-live="polite"
-                className="font-display break-words text-3xl font-normal tracking-tight sm:text-4xl lg:text-5xl"
+                className="font-display break-words text-2xl font-normal tracking-tight sm:text-3xl lg:text-4xl"
               >
                 {artwork.title}
               </h2>
