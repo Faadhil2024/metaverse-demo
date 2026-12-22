@@ -57,11 +57,13 @@ const VisitorGallery = dynamic(
 type Props = {
   id: string;
   ownerMode?: boolean;
+  initialDisplay?: number | null;
 };
 
 export default function PlaygroundExperience({
   id,
   ownerMode = false,
+  initialDisplay = null,
 }: Props) {
   const user = useSession();
   const { showToast } = useToast();
@@ -96,10 +98,11 @@ export default function PlaygroundExperience({
       ? user.email
       : null;
 
+  const readOnly = user?.status === "canceled";
   const canEdit =
     ownerMode &&
     user?.role === "seller" &&
-    user.status !== "canceled" &&
+    !readOnly &&
     playground?.ownerEmail.toLowerCase() ===
       user.email.toLowerCase();
 
@@ -130,7 +133,14 @@ export default function PlaygroundExperience({
           );
         }
 
+        if (controller.signal.aborted) return;
         setPlayground(data.playground);
+        if (ownerMode && email && initialDisplay !== null &&
+            data.playground.ownerEmail.toLowerCase() === email.toLowerCase() &&
+            !readOnly) {
+          setWall(Math.floor(initialDisplay / 3));
+          setSelected(initialDisplay);
+        }
       } catch (failure) {
         if (controller.signal.aborted) return;
 
@@ -147,7 +157,7 @@ export default function PlaygroundExperience({
     void load();
 
     return () => controller.abort();
-  }, [id, ownerMode, email, showToast]);
+  }, [id, ownerMode, email, showToast, initialDisplay, readOnly]);
 
   const closeDrawer = useCallback(() => {
     setSelected(null);

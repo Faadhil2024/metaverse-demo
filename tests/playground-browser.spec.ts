@@ -228,3 +228,24 @@ test("mobile swipe selects the next work without horizontal overflow", async ({ 
     await context.close();
   }
 });
+
+test("creator filters exhibitions and opens the first empty display on the second wall", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("metaverse_demo_session", JSON.stringify({
+    name: "Demo Seller", email: "seller@demo.com", role: "seller", tier: null,
+    trialStartDate: null, cardOnFile: false, status: "active",
+  })));
+  await page.route("**/api/playgrounds**", async (route) => {
+    const response = await route.fetch({ url: origin + "/api/playgrounds/" + demoId });
+    const { playground } = await response.json() as { playground: Playground };
+    await route.fulfill({ json: route.request().url().includes("/api/playgrounds/")
+      ? { playground } : { playgrounds: [playground] } });
+  });
+  await page.goto(origin + "/dashboard");
+  await expect(page.getByText("3 of 6 displays filled")).toBeVisible();
+  await page.getByRole("button", { name: /^Drafts/ }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("searchbox", { name: "Search exhibitions or artworks" }).fill("Earthen vessel");
+  await expect(page.getByRole("button", { name: "Download QR for Earthen vessel" })).toBeVisible();
+  await page.getByRole("link", { name: /^Add artwork to/ }).click();
+  await expect(page.getByRole("dialog").getByText("Display 4", { exact: true })).toBeVisible();
+});
